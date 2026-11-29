@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef } from 'react'
 import type { GraphNode } from '../../graph/graphAdapter'
+import { useTheme } from '../../lib/theme'
 
 interface Props {
   nodes: GraphNode[]
@@ -13,6 +14,7 @@ const PADDING = 8
 
 const GraphMinimap: React.FC<Props> = ({ nodes, selectedId, onSelect }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const { isDark } = useTheme()
 
   const bounds = useMemo(() => {
     if (nodes.length === 0) return null
@@ -31,7 +33,7 @@ const GraphMinimap: React.FC<Props> = ({ nodes, selectedId, onSelect }) => {
     const ctx = canvas.getContext('2d')
     if (!ctx || !bounds) return
     ctx.clearRect(0, 0, WIDTH, HEIGHT)
-    ctx.fillStyle = '#1f2937'
+    ctx.fillStyle = isDark ? '#0f172a' : '#f3f0e8'
     ctx.fillRect(0, 0, WIDTH, HEIGHT)
     const scale = Math.min((WIDTH - PADDING * 2) / bounds.spanX, (HEIGHT - PADDING * 2) / bounds.spanY)
     for (const n of nodes) {
@@ -39,10 +41,10 @@ const GraphMinimap: React.FC<Props> = ({ nodes, selectedId, onSelect }) => {
       const py = PADDING + ((n.y ?? 0) - bounds.minY) * scale
       ctx.beginPath()
       ctx.arc(px, py, n.id === selectedId ? 2.5 : 1.4, 0, 2 * Math.PI)
-      ctx.fillStyle = n.id === selectedId ? '#ffd700' : n.color
+      ctx.fillStyle = n.id === selectedId ? (isDark ? '#ffd700' : '#0f766e') : n.color
       ctx.fill()
     }
-  }, [nodes, bounds, selectedId])
+  }, [nodes, bounds, selectedId, isDark])
 
   if (!bounds) return null
 

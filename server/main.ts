@@ -386,7 +386,10 @@ server = Bun.serve({
       // they should not burn the demo budget while an admin uses the assistant.
       const publicSite = isPublicSitePath(p)
       const quotaCounted = tracked && !publicSite && !p.startsWith('/api/paper/session/') && !p.startsWith('/api/analytics/')
-      const wantIdentity = (tracked && config.analytics.enabled) || (quotaCounted && demoQuotaEnabled())
+      // Public marketing pages, sitemaps, robots.txt, and llms*.txt must stay
+      // cacheable and cookie-free for CDNs and crawlers; first-party conversion
+      // beacons still receive a visitor cookie on POST /api/analytics/event.
+      const wantIdentity = (tracked && !publicSite && config.analytics.enabled) || (quotaCounted && demoQuotaEnabled())
       const identity = wantIdentity ? ensureVisitorIdentity(req, { secure }) : null
 
       if (quotaCounted && demoQuotaEnabled() && !adminBypass) {

@@ -52,8 +52,8 @@ const GraphToolbar: React.FC<GraphToolbarProps> = ({
           <button
             key={v}
             onClick={() => setGraphView(v)}
-            className={`min-h-11 min-w-11 px-3 py-2 ${
-              graphView === v ? 'bg-blue-600' : 'bg-gray-700 hover:bg-gray-600'
+            className={`min-h-11 min-w-11 flex-1 px-3 py-2 font-medium ${
+              graphView === v ? 'bg-blue-600 text-white' : 'bg-gray-700 hover:bg-gray-600'
             }`}
           >
             {v.toUpperCase()}

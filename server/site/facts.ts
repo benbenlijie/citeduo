@@ -31,10 +31,15 @@ export const SITE_FACTS = {
   licenseUrl: 'https://github.com/benbenlijie/citeduo/blob/main/LICENSE',
   maintainer: 'CiteDuo Maintainers',
   maintainerUrl: 'https://github.com/benbenlijie',
-  lastUpdated: '2026-11-21',
+  lastUpdated: '2026-11-28',
   socialImagePath: '/site-assets/social-preview.jpg',
   socialImageWidth: 1280,
   socialImageHeight: 640,
+  socialImageAlt: {
+    en: 'CiteDuo — Interactive citation network graph and hop-by-hop two-paper connection explainer',
+    zh: 'CiteDuo — 交互式引文网络图与双论文逐跳关联路径解释工具',
+  },
+  logoPath: '/site-assets/favicon.svg',
   featureList: [
     'Two-paper relation analysis with ranked, explained paths',
     'Citation network exploration with 2D/3D graphs and topic clusters',

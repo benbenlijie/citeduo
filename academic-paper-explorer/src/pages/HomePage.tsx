@@ -6,6 +6,7 @@ import DetailsPanel from '../components/DetailsPanel'
 import ConnectionPanel from '../components/ConnectionPanel'
 import ConnectionCapsule from '../components/ConnectionCapsule'
 import { HeaderStarLink } from '../components/StarConversionPrompt'
+import { ThemeToggle } from '../components/ThemeToggle'
 import { recordDemoStartOnce, recordNetworkViewOnce } from '../lib/conversion'
 import { resolvePaperKey } from '../lib/paperKey'
 import FilterPanel from '../components/FilterPanel'
@@ -65,21 +66,27 @@ const HomePage: React.FC = () => {
   }, [submittedQuery])
 
   const emptyGraphState = (
-    <div className="flex h-full items-center justify-center px-4">
-      <div className="max-w-md text-center">
-        <div className="mx-auto mb-5 flex h-24 w-24 items-center justify-center rounded-full bg-gradient-to-br from-blue-500 to-purple-600 md:mb-6 md:h-32 md:w-32">
-          <svg className="h-12 w-12 text-white md:h-16 md:w-16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+    <div className="flex h-full items-center justify-center px-4 py-6">
+      <div className="max-w-lg rounded-2xl border border-gray-700 bg-gray-800/95 p-6 text-center shadow-sm md:p-8">
+        <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl border border-gray-700 bg-gray-900 shadow-sm">
+          <svg viewBox="0 0 64 64" className="h-11 w-11" aria-hidden="true">
+            <rect width="64" height="64" rx="14" fill="#142322" />
+            <path d="M23 23 41 41" stroke="#e7e5e4" strokeWidth="4.5" strokeLinecap="round" />
+            <circle cx="22" cy="22" r="8.5" fill="#10b981" />
+            <circle cx="42" cy="42" r="8.5" fill="#3b82f6" />
           </svg>
         </div>
-        <h3 className="mb-2 text-lg font-semibold text-gray-300 md:text-xl">
-          开始探索学术网络
-        </h3>
-        <p className="mb-4 text-sm text-gray-500 md:text-base">
-          请在上方搜索框中输入 DOI、arXiv ID、Semantic Scholar ID 或关键词，
-          或直接点开一组示例论文查看逐跳关联路径。
+        <p className="mb-1.5 text-xs font-semibold uppercase tracking-widest text-emerald-400">
+          Evidence-First Citation Explorer
         </p>
-        <div className="flex flex-wrap items-center justify-center gap-2">
+        <h3 className="mb-2 font-serif text-xl font-bold text-gray-100 md:text-2xl">
+          开始探索学术引用网络与双论文关联
+        </h3>
+        <p className="mb-5 text-sm leading-relaxed text-gray-400">
+          在上方输入 DOI、arXiv ID、Semantic Scholar ID 或关键词展开引用邻域，
+          或直接点开下方已验证的论文对，查看逐跳证据路径与备选桥梁。
+        </p>
+        <div className="flex flex-col items-center justify-center gap-2.5 sm:flex-row sm:flex-wrap">
           <button
             type="button"
             onClick={() => {
@@ -88,9 +95,21 @@ const HomePage: React.FC = () => {
               useUiStore.getState().selectRootPaper(from)
               connectPair(from, to, { run: true })
             }}
-            className="min-h-11 w-full rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-medium text-white hover:bg-emerald-500 sm:w-auto"
+            className="citeduo-solid-btn min-h-11 w-full rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-emerald-500 sm:w-auto"
           >
-            用两篇示例论文体验（SAM ↔ π0）
+            体验 2 跳耦合案例（SAM ↔ π0）
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              const from = { id: '2406.09246', title: 'OpenVLA: An Open-Source Vision-Language-Action Model', authors: '', citation_count: 0, source: 'semantic_scholar' as const }
+              const to = { id: '2307.15818', title: 'RT-2: Vision-Language-Action Models Transfer Web Knowledge to Robotic Control', authors: '', citation_count: 0, source: 'semantic_scholar' as const }
+              useUiStore.getState().selectRootPaper(from)
+              connectPair(from, to, { run: true })
+            }}
+            className="min-h-11 w-full rounded-lg border border-gray-700 bg-gray-900 px-4 py-2 text-xs font-semibold text-gray-200 transition-colors hover:border-emerald-500/60 sm:w-auto"
+          >
+            体验 1 跳直接引用（OpenVLA ↔ RT-2）
           </button>
         </div>
       </div>
@@ -196,21 +215,37 @@ const HomePage: React.FC = () => {
   return (
     <div className="flex h-screen h-[100dvh] flex-col overflow-hidden">
       {/* 顶部导航栏 */}
-      <header className="border-b border-gray-700 bg-gray-800 px-3 py-2 lg:px-6 lg:py-4">
+      <header className="border-b border-gray-700 bg-gray-800 px-3 py-2 lg:px-6 lg:py-3">
         <div className="flex items-center justify-between gap-2">
-          <div className="flex min-w-0 items-center gap-2 md:gap-4">
-            <h1 className="text-xl font-bold text-blue-400 md:text-2xl">
-              CiteDuo
-            </h1>
+          <div className="flex min-w-0 items-center gap-2.5 md:gap-3.5">
+            <a
+              href="/zh/"
+              className="flex shrink-0 items-center gap-2 text-gray-100 hover:opacity-90"
+              title="返回 CiteDuo 官网与方法指南"
+            >
+              <svg viewBox="0 0 64 64" className="h-7 w-7 rounded-lg shadow-sm" aria-hidden="true">
+                <rect width="64" height="64" rx="14" fill="#142322" />
+                <path d="M23 23 41 41" stroke="#e7e5e4" strokeWidth="4.5" strokeLinecap="round" />
+                <circle cx="22" cy="22" r="8.5" fill="#10b981" />
+                <circle cx="42" cy="42" r="8.5" fill="#3b82f6" />
+              </svg>
+              <h1 className="font-serif text-xl font-bold tracking-tight text-blue-400 md:text-2xl">
+                CiteDuo
+              </h1>
+            </a>
             <div className="hidden truncate text-sm text-gray-400 lg:block">
-              学术论文关联网络分析平台
+              学术论文关联网络与证据路径工作台
             </div>
           </div>
           <div className="flex items-center gap-2">
             <ConnectionCapsule />
-            <div className="hidden lg:block text-sm text-gray-400">
-              查清两篇论文到底是怎么连上的
-            </div>
+            <a
+              href="/zh/guides/"
+              className="hidden min-h-11 items-center rounded-lg px-2.5 text-xs font-medium text-gray-400 transition-colors hover:bg-gray-700 hover:text-gray-200 xl:inline-flex"
+            >
+              方法指南
+            </a>
+            <ThemeToggle />
             <div className="hidden sm:block">
               <HeaderStarLink />
             </div>
@@ -306,8 +341,13 @@ const HomePage: React.FC = () => {
           </div>
         </div>
         {icpBeianNumber && (
-          <div className="text-center">
-            <a className="inline-flex min-h-11 items-center underline" href="https://beian.miit.gov.cn/">
+          <div className="mt-1 border-t border-gray-700 pt-1 text-center">
+            <a
+              className="inline-flex min-h-11 items-center underline"
+              target="_blank"
+              rel="noopener noreferrer"
+              href="https://beian.miit.gov.cn/"
+            >
               {icpBeianNumber}
             </a>
           </div>

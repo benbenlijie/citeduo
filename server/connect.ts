@@ -482,8 +482,8 @@ export async function findConnection(
   persistLearned(edges, nodes, dbIn)
 
   const signals: ConnectionSignals = {
-    sharedReferences: sharedRefIds.map((id) => nodeOf(id, nodes)),
-    sharedCiters: sharedCiteIds.map((id) => nodeOf(id, nodes)),
+    sharedReferences: sharedRefIds.filter((id): id is string => typeof id === 'string' && id.length > 0).map((id) => nodeOf(id, nodes)),
+    sharedCiters: sharedCiteIds.filter((id): id is string => typeof id === 'string' && id.length > 0).map((id) => nodeOf(id, nodes)),
     semanticSimilarity: semanticSimilarity === null ? null : Number(semanticSimilarity.toFixed(3)),
     sharedFields: intersect(
       fromPaper.fieldsOfStudy ?? [],
@@ -528,7 +528,9 @@ function intersect(a: readonly string[], b: ReadonlySet<string>): string[] {
 
 /** A node for `id`, preferring a registered one and falling back to a stub. */
 function nodeOf(id: string, nodes: Map<string, GraphNode>): GraphNode {
-  return nodes.get(id) ?? graphNodeFromS2({ paperId: id, title: id }, false, 1)
+  const existing = nodes.get(id)
+  if (existing && typeof existing.id === 'string' && existing.id.length > 0) return existing
+  return graphNodeFromS2({ paperId: id, title: existing?.title || id }, false, 1)
 }
 
 /** Cached SPECTER2 vectors, fetching only what is missing (single attempt). */

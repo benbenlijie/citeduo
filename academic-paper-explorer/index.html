@@ -10,16 +10,18 @@
   <meta name="description"
     content="搜索论文、展开引用网络，并逐跳查清任意两篇论文之间是怎么连上的。自托管、本地优先：Bun + React + SQLite。" />
   <meta name="robots" content="noindex,follow" />
-  <meta name="theme-color" content="#0f172a" />
+  <meta name="theme-color" content="#faf8f4" />
 
   <!-- 链接预览需要绝对地址；构建时通过 VITE_BASE 与 VITE_PUBLIC_ORIGIN 注入。 -->
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="CiteDuo" />
+  <meta property="og:locale" content="zh_CN" />
   <meta property="og:url" content="%PUBLIC_URL%" />
   <meta property="og:title" content="CiteDuo · 查清两篇论文到底是怎么连上的" />
   <meta property="og:description"
     content="引用网络图、两篇论文之间的可解释关联路径、应用内 arXiv 阅读与双语翻译。自托管、本地优先、MIT。" />
   <meta property="og:image" content="%PUBLIC_SOCIAL_IMAGE%" />
+  <meta property="og:image:alt" content="CiteDuo 交互式引文网络图与双论文逐跳关联路径工作台" />
   <meta property="og:image:width" content="1280" />
   <meta property="og:image:height" content="640" />
   <meta name="twitter:card" content="summary_large_image" />
@@ -27,6 +29,9 @@
   <meta name="twitter:description"
     content="引用网络图、两篇论文之间的可解释关联路径、应用内 arXiv 阅读与双语翻译。自托管、本地优先、MIT。" />
   <meta name="twitter:image" content="%PUBLIC_SOCIAL_IMAGE%" />
+  <script data-theme-init>
+    (function(){try{var t=localStorage.getItem('citeduo_theme');if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t);if(t==='dark')document.documentElement.classList.add('dark');}else{document.documentElement.setAttribute('data-theme','light');}}catch(_){document.documentElement.setAttribute('data-theme','light');}})();
+  </script>
 </head>
 
 <body>

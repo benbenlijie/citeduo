@@ -392,7 +392,7 @@ describe('NetworkGraph', () => {
       )
       expect(fg2dProps.current.nodeColor(nodeOf('a'))).toBe(nodeOf('a').color)
       expect(fg2dProps.current.nodeColor(nodeOf('b'))).toBe(nodeOf('b').color)
-      expect(fg2dProps.current.nodeColor(nodeOf('c'))).toBe('#2a2f3a')
+      expect(fg2dProps.current.nodeColor(nodeOf('c'))).toBe('#d6d3cd')
       expect(screen.getByRole('button', { name: /前置工作/ })).toHaveTextContent('仅看此类')
 
       fireEvent.mouseOut(button)
@@ -446,7 +446,7 @@ describe('NetworkGraph', () => {
     // Inside the highlighted community stays lit; outside it fades.
     expect(fg2dProps.current.nodeColor(nodeOf('c'))).toBe(nodeOf('c').color)
     expect(fg2dProps.current.nodeColor(nodeOf('d'))).toBe(nodeOf('d').color)
-    expect(fg2dProps.current.nodeColor(nodeOf('b'))).toBe('#2a2f3a')
+    expect(fg2dProps.current.nodeColor(nodeOf('b'))).toBe('#d6d3cd')
     expect(fg2dProps.current.nodeColor(nodeOf('a'))).toBe(nodeOf('a').color)
     expect(fg2dProps.current.linkColor(linkOf('c', 'd'))).toBe(EDGE_COLORS.reference)
     expect(fg2dProps.current.linkColor(linkOf('b', 'c'))).toBe(
@@ -460,7 +460,7 @@ describe('NetworkGraph', () => {
     const row = screen.getByRole('button', { name: /vision transformers/ })
     fireEvent.click(row)
     fireEvent.mouseOut(row)
-    expect(fg2dProps.current.nodeColor(nodeOf('b'))).toBe('#2a2f3a')
+    expect(fg2dProps.current.nodeColor(nodeOf('b'))).toBe('#d6d3cd')
 
     // Clicking the pinned row again clears it.
     fireEvent.click(row)

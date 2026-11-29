@@ -12,6 +12,7 @@ import { pickVisibleLabels, ZOOM_LABEL_THRESHOLD } from '../graph/labelLod'
 import { connectionHighlight, ensurePathVisible } from '../graph/connectionPath'
 import { focusSetsForEdgeType } from '../graph/edgeTypeFocus'
 import { useEdgeTypeFocus } from '../hooks/useEdgeTypeFocus'
+import { useTheme } from '../lib/theme'
 
 import { EDGE_COLORS, isDirectedEdge, linkWidthFor, withAlpha } from '../graph/encoding'
 import { buildExportPayload, downloadCanvasPng, downloadText, exportFilename, toBibtex, toCsv } from '../graph/exportGraph'
@@ -637,6 +638,14 @@ const NetworkGraph: React.FC<NetworkGraphProps> = ({ paper, slot = 'primary' }) 
     ],
   )
 
+  const { isDark } = useTheme()
+  const canvasBg = isDark ? '#0b1120' : '#f7f5f0'
+  const dimmedNodeColor = isDark ? '#2a2f3a' : '#d6d3cd'
+  const defaultNodeStroke = isDark ? 'rgba(9,14,20,0.9)' : 'rgba(255,255,255,0.92)'
+  const labelBgColor = isDark ? '#0b1220' : 'rgba(255,255,255,0.94)'
+  const labelBorderColor = isDark ? 'rgba(148,163,184,0.22)' : 'rgba(228,223,213,0.95)'
+  const labelTextColor = isDark ? 'rgba(241,245,249,0.98)' : 'rgba(24,24,27,0.96)'
+
   const paintNode = useCallback(
     (node: GraphNode, ctx: CanvasRenderingContext2D, globalScale: number) => {
       const x = node.x ?? 0
@@ -679,7 +688,7 @@ const NetworkGraph: React.FC<NetworkGraphProps> = ({ paper, slot = 'primary' }) 
       ctx.globalAlpha = dim ? 0.12 : 1
       ctx.beginPath()
       ctx.arc(x, y, node.size, 0, 2 * Math.PI)
-      ctx.fillStyle = dim && edgeFocusActive ? '#2a2f3a' : node.color
+      ctx.fillStyle = dim && edgeFocusActive ? dimmedNodeColor : node.color
       ctx.fill()
       ctx.lineWidth = (node.isRoot ? 2.5 : activeSelectionId === node.id ? 2 : 1.25) / globalScale
       ctx.strokeStyle = node.isRoot
@@ -688,7 +697,7 @@ const NetworkGraph: React.FC<NetworkGraphProps> = ({ paper, slot = 'primary' }) 
           ? '#ffd700'
           : pathActive && pathNodeIds.has(node.id)
             ? '#10b981'
-            : 'rgba(9,14,20,0.9)'
+            : defaultNodeStroke
       ctx.stroke()
 
       if (markedIds.has(node.id)) {
@@ -698,7 +707,7 @@ const NetworkGraph: React.FC<NetworkGraphProps> = ({ paper, slot = 'primary' }) 
         ctx.fillStyle = '#fbbf24'
         ctx.fill()
         ctx.lineWidth = 1 / globalScale
-        ctx.strokeStyle = '#0b1220'
+        ctx.strokeStyle = isDark ? '#0b1220' : '#ffffff'
         ctx.stroke()
       }
 
@@ -726,18 +735,21 @@ const NetworkGraph: React.FC<NetworkGraphProps> = ({ paper, slot = 'primary' }) 
         )
         if (isPriority || !overlaps) {
           labelRectsRef.current.push({ x: lx, y: ly, w: lw, h: lh })
-          ctx.globalAlpha = 0.82
-          ctx.fillStyle = '#0b1220'
+          ctx.globalAlpha = isDark ? 0.86 : 0.96
+          ctx.fillStyle = labelBgColor
           paintRoundedRect(ctx, lx, ly, lw, lh, 3 / globalScale)
           ctx.fill()
+          ctx.lineWidth = 0.75 / globalScale
+          ctx.strokeStyle = labelBorderColor
+          ctx.stroke()
           ctx.globalAlpha = 1
-          ctx.fillStyle = 'rgba(241,245,249,0.98)'
+          ctx.fillStyle = labelTextColor
           ctx.fillText(label, x, ly + padY)
         }
       }
       ctx.globalAlpha = 1
     },
-    [activeId, highlightIds, activeSelectionId, priorityLabelIds, zoomLabelIds, markedIds, pathActive, pathNodeIds, edgeFocus, edgeFocusActive, edgeFocusLabelIds, activeClusterId, clusterById],
+    [activeId, highlightIds, activeSelectionId, priorityLabelIds, zoomLabelIds, markedIds, pathActive, pathNodeIds, edgeFocus, edgeFocusActive, edgeFocusLabelIds, activeClusterId, clusterById, dimmedNodeColor, defaultNodeStroke, isDark, labelBgColor, labelBorderColor, labelTextColor],
   )
 
   const paintPointerArea = useCallback((node: GraphNode, color: string, ctx: CanvasRenderingContext2D) => {
@@ -798,21 +810,21 @@ const NetworkGraph: React.FC<NetworkGraphProps> = ({ paper, slot = 'primary' }) 
   const nodeColor = useCallback(
     (node: GraphNode) => {
       if (edgeFocusActive) {
-        return edgeFocus.nodeIds.has(node.id) || node.isRoot ? node.color : '#2a2f3a'
+        return edgeFocus.nodeIds.has(node.id) || node.isRoot ? node.color : dimmedNodeColor
       }
-      if (pathActive) return pathNodeIds.has(node.id) ? node.color : '#2a2f3a'
+      if (pathActive) return pathNodeIds.has(node.id) ? node.color : dimmedNodeColor
       if (activeClusterId !== null) {
-        return clusterById.get(node.id) === activeClusterId || node.isRoot ? node.color : '#2a2f3a'
+        return clusterById.get(node.id) === activeClusterId || node.isRoot ? node.color : dimmedNodeColor
       }
       if (!activeId) return node.color
-      return highlightIds.has(node.id) ? node.color : '#2a2f3a'
+      return highlightIds.has(node.id) ? node.color : dimmedNodeColor
     },
-    [activeId, highlightIds, pathActive, pathNodeIds, edgeFocus, edgeFocusActive, activeClusterId, clusterById],
+    [activeId, highlightIds, pathActive, pathNodeIds, edgeFocus, edgeFocusActive, activeClusterId, clusterById, dimmedNodeColor],
   )
 
   const commonProps = {
     graphData,
-    backgroundColor: '#111827',
+    backgroundColor: canvasBg,
     nodeColor,
     nodeVal: (n: GraphNode) => n.val,
     linkColor,

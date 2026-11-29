@@ -56,7 +56,7 @@ export const lineageResponseSchema = z.object({
   }),
 })
 
-const connectionNodeSchema = z.object({ id: z.string() }).passthrough()
+const connectionNodeSchema = z.object({ id: z.string().nullish().transform((v) => v ?? '') }).passthrough()
 
 export const connectionPathSchema = z.object({
   kind: z.enum(['same_paper', 'direct', 'citation_path', 'coupling', 'co_citation', 'semantic_bridge']),

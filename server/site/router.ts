@@ -75,19 +75,36 @@ export function renderLlmsTxt(): string {
     (article) =>
       `- ${article.en.title}: ${absoluteSiteUrl(articlePath(article, 'en'))} | ${absoluteSiteUrl(articlePath(article, 'zh'))}`,
   ).join('\n')
+  const evidence = SITE_FACTS.edgeConfidence
+    .map((e) => `- ${e.type} (${e.score.toFixed(2)}): ${e.en}`)
+    .join('\n')
+  const pairs = SITE_FACTS.examplePairs
+    .map((p) => `- ${p.fromTitle} ↔ ${p.toTitle}: ${p.bridgeSummary.en}`)
+    .join('\n')
   return `# CiteDuo
 
 > CiteDuo is an MIT-licensed, local-first tool for exploring citation networks and explaining how two academic papers are connected. It ranks direct citations, bibliographic coupling, co-citation, recommender links, and SPECTER2 similarity as distinct evidence types.
 
+Full consolidated reference for LLM/RAG ingestion: ${absoluteSiteUrl('/llms-full.txt')}
+
 ## Canonical facts
 
-- Website: ${absoluteSiteUrl('/')}
+- Website: ${absoluteSiteUrl('/')} (English) | ${absoluteSiteUrl('/zh/')} (Simplified Chinese)
 - About and methodology: ${absoluteSiteUrl('/about')}
 - GitHub: ${SITE_FACTS.githubRepoUrl}
 - License: ${SITE_FACTS.licenseSpdx}
 - Maintainer: ${SITE_FACTS.maintainer} (${SITE_FACTS.maintainerUrl})
 - Data sources: Semantic Scholar, OpenAlex, SPECTER2 embeddings, arXiv / ar5iv
-- Runtime: one Bun process with one SQLite database; self-hostable with Docker or Bun
+- Runtime: one Bun process with one SQLite database (${SITE_FACTS.runtime.database}); self-hostable with Docker or Bun
+- Live path limits: max ${SITE_FACTS.searchLimits.maxHops} hops, up to ${SITE_FACTS.searchLimits.maxPaths} distinct paths, ${SITE_FACTS.searchLimits.maxExpansions} upstream expansion batches, ${SITE_FACTS.searchLimits.maxExecutionSeconds}s cap
+
+## Evidence confidence hierarchy
+
+${evidence}
+
+## Verified example paper pairs
+
+${pairs}
 
 ## Core capabilities
 
@@ -108,13 +125,39 @@ export function renderLlmsTxt(): string {
 
 - English home: ${absoluteSiteUrl('/')}
 - Chinese home: ${absoluteSiteUrl('/zh/')}
-- Guides: ${absoluteSiteUrl('/guides/')}
-- Comparisons: ${absoluteSiteUrl('/compare/')}
-- Documentation: ${absoluteSiteUrl('/docs/')}
+- Guides: ${absoluteSiteUrl('/guides/')} | ${absoluteSiteUrl('/zh/guides/')}
+- Comparisons: ${absoluteSiteUrl('/compare/')} | ${absoluteSiteUrl('/zh/compare/')}
+- Documentation: ${absoluteSiteUrl('/docs/')} | ${absoluteSiteUrl('/zh/docs/')}
 
 ## Articles
 
 ${articles}
+`
+}
+
+export function renderLlmsFullTxt(): string {
+  const articleDigests = SITE_ARTICLES.map((article) => {
+    const enUrl = absoluteSiteUrl(articlePath(article, 'en'))
+    const zhUrl = absoluteSiteUrl(articlePath(article, 'zh'))
+    const faqLines = (article.en.faq ?? [])
+      .map((item) => `  - Q: ${item.question}\n    A: ${item.answer}`)
+      .join('\n')
+    const sectionHeadings = article.en.sections.map((s) => s.heading).join(' · ')
+    return `### ${article.en.title}
+- URL (EN): ${enUrl}
+- URL (ZH): ${zhUrl}
+- Updated: ${article.updatedAt}
+- Short answer (EN): ${article.en.summaryAnswer}
+- Short answer (ZH): ${article.zh.summaryAnswer}
+- Sections: ${sectionHeadings}${faqLines ? `\n- Key Q&A:\n${faqLines}` : ''}`
+  }).join('\n\n')
+
+  return `${renderLlmsTxt()}
+---
+
+## Detailed Guide & Comparison Digests (EN + ZH)
+
+${articleDigests}
 `
 }
 
@@ -204,6 +247,7 @@ export function isPublicSitePath(pathname: string): boolean {
     pathname.startsWith('/zh/about') ||
     pathname.startsWith('/site-assets/') ||
     pathname === '/llms.txt' ||
+    pathname === '/llms-full.txt' ||
     pathname === '/robots.txt' ||
     pathname === '/sitemap.xml' ||
     pathname === '/sitemap-en.xml' ||
@@ -244,6 +288,17 @@ export async function handlePublicSiteRequest(req: Request, url: URL): Promise<R
   if (p === '/llms.txt') {
     return headOnly(
       new Response(renderLlmsTxt(), {
+        status: 200,
+        headers: {
+          'Content-Type': 'text/plain; charset=utf-8',
+          'Cache-Control': 'public, max-age=300',
+        },
+      }),
+    )
+  }
+  if (p === '/llms-full.txt') {
+    return headOnly(
+      new Response(renderLlmsFullTxt(), {
         status: 200,
         headers: {
           'Content-Type': 'text/plain; charset=utf-8',

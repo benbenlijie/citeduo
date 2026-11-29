@@ -174,7 +174,7 @@ describe('public site SSR, SEO metadata, hreflang, sitemap, and 404 semantics', 
     expect(bare!.headers.get('location')).toBe('/guides/?utm_source=test')
   })
 
-  test('serves llms.txt with canonical facts, key pages, and honest limitations', async () => {
+  test('serves llms.txt and llms-full.txt with canonical facts, evidence hierarchy, and bilingual digests', async () => {
     const res = await handlePublicSiteRequest(
       new Request('https://citeduo.com/llms.txt'),
       new URL('https://citeduo.com/llms.txt'),
@@ -184,10 +184,40 @@ describe('public site SSR, SEO metadata, hreflang, sitemap, and 404 semantics', 
     const text = await res!.text()
     expect(text).toContain('# CiteDuo')
     expect(text).toContain('https://citeduo.com/about')
+    expect(text).toContain('https://citeduo.com/llms-full.txt')
     expect(text).toContain(SITE_FACTS.githubRepoUrl)
     expect(text).toContain('MIT')
     expect(text).toContain('not a PRISMA screening tool')
     expect(text).toContain('https://citeduo.com/guides/')
+    expect(text).toContain('Evidence confidence hierarchy')
+
+    const fullRes = await handlePublicSiteRequest(
+      new Request('https://citeduo.com/llms-full.txt'),
+      new URL('https://citeduo.com/llms-full.txt'),
+    )
+    expect(fullRes!.status).toBe(200)
+    expect(fullRes!.headers.get('content-type')).toContain('text/plain')
+    const fullText = await fullRes!.text()
+    expect(fullText).toContain('Detailed Guide & Comparison Digests')
+    expect(fullText).toContain('Short answer (EN):')
+    expect(fullText).toContain('Short answer (ZH):')
+  })
+
+  test('aligns article HTML breadcrumbs with category hubs, exposes DefinedTermSet, and renders light/dark theme toggle & TOC', async () => {
+    const article = SITE_ARTICLES.find((a) => a.id === 'citation-path-vs-bibliographic-coupling-vs-co-citation')!
+    const res = await handlePublicSiteRequest(
+      new Request(`https://citeduo.com${articlePath(article, 'en')}`),
+      new URL(`https://citeduo.com${articlePath(article, 'en')}`),
+    )
+    expect(res!.status).toBe(200)
+    const html = await res!.text()
+    expect(html).toContain('<a href="/guides/">Guides</a>')
+    expect(html).not.toContain('href="/#guides"')
+    expect(html).toContain('property="og:locale" content="en_US"')
+    expect(html).toContain('property="og:locale:alternate" content="zh_CN"')
+    expect(html).toContain('data-theme-toggle')
+    expect(html).toContain('class="toc-desktop"')
+    expect(extractJsonLd(html).map((b) => b['@type'])).toContain('DefinedTermSet')
   })
 
   test('renders all 9 bilingual launch articles (18 URLs) with unique titles, reciprocal hreflang, and valid JSON-LD', async () => {

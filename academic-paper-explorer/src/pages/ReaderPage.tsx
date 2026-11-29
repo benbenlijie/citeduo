@@ -36,6 +36,7 @@ import { apiUrl } from '../lib/apiBase'
 import { fetchProviders, getCachedTranslation, prepareBrowserTranslator, translate, type PublicProvider } from '../lib/translator'
 import { createTranslationQueue } from '../lib/translationQueue'
 import AiAssistantPanel from '../components/AiAssistantPanel'
+import { ThemeToggle } from '../components/ThemeToggle'
 import {
   ResizableHandle,
   ResizablePanel,
@@ -626,6 +627,7 @@ const ReaderPage: React.FC = () => {
               <FileText className="h-4 w-4" />
               <span className="hidden sm:inline">PDF</span>
             </a>
+            <ThemeToggle />
           </div>
         </div>
         <div className="flex w-full flex-wrap items-center gap-1 text-sm sm:gap-2 lg:w-auto lg:justify-end">
