@@ -7,6 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Production SEO/GEO site**: bilingual server-rendered landing pages, About,
+  Guides, Compare and Docs hubs, 18 bilingual article URLs, canonical/hreflang,
+  Open Graph/Twitter metadata, structured data, robots, sitemap index, `llms.txt`
+  and explicit 404 responses are live at `https://citeduo.com/`.
+- **ICP filing display**: optional `ICP_BEIAN_NUMBER` configuration renders the
+  filing link in the public-site and workspace footers after the operator fills
+  the production environment.
+- **GEO baseline**: a fixed 40-prompt bilingual set with sampling fields and
+  separate mention, citation and accuracy rates is documented in
+  `docs/seo-geo/geo-monitoring-prompts-and-baseline.md`.
+
+### Fixed
+
+- **Production App metadata**: the `/papers/` frontend is built with
+  `VITE_PUBLIC_ORIGIN=https://citeduo.com`, so its Open Graph and Twitter URLs
+  no longer point at the legacy demo host.
+- **Sub-path analytics and assets**: conversion beacons and the favicon work
+  correctly when the workspace is mounted at `/papers/`.
+- **Mobile search**: the history panel no longer covers the stacked mobile
+  submit button.
+
 ### Changed
 
 - **Readable cluster legend**: the graph legend no longer lists anonymous

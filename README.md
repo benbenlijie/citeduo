@@ -8,9 +8,11 @@
 [![React](https://img.shields.io/badge/React-18-61dafb?logo=react)](https://react.dev)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
 
-**[Live demo →](https://watchdeep.net/papers/)** · [中文说明](README.zh-CN.md) · [Architecture](ARCHITECTURE.md)
+**[Open CiteDuo →](https://citeduo.com/)** · [App workspace](https://citeduo.com/papers/) · [中文说明](README.zh-CN.md) · [Architecture](ARCHITECTURE.md)
 
-The public demo is open without a token. It has a daily visitor/request budget and returns a friendly `429` when the budget is exhausted, so a burst of traffic cannot run up API or LLM bills. Run CiteDuo locally for unlimited use.
+The production site is available at [citeduo.com](https://citeduo.com/). The interactive workspace lives at [`/papers/`](https://citeduo.com/papers/) and is protected by a daily visitor/request budget on the public instance. Run CiteDuo locally for unlimited use and full ownership of your data.
+
+The previous demo URL, [`watchdeep.net/papers/`](https://watchdeep.net/papers/), remains available during the migration window. It has not been switched to a 301 yet, so old deep links keep working while the new domain is indexed and monitored.
 
 ![Cluster legend: hover a topic to preview it, click to pin it](docs/images/graph-demo.gif)
 
@@ -160,6 +162,7 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for the long version.
 | `DEMO_ALERT_WEBHOOK` | – | Optional webhook for the one-time over-limit alert; otherwise the alert goes to the journal. |
 | `DEMO_ALERT_EMAIL` | – | Optional recipient for the over-limit email. Requires `SMTP_HOST` / `SMTP_USER` / `SMTP_PASS`; QQ Mail needs an authorization code, not the login password. |
 | `ANALYTICS_ENABLED` | `1` | `0` disables first-party usage collection entirely. |
+| `ICP_BEIAN_NUMBER` | – | Optional mainland deployment filing number. When set, the site and workspace footer link it to `https://beian.miit.gov.cn/`. |
 | `RATE_LIMIT_PER_MIN` | `120` | Per-IP requests/minute on `/api/*`. `0` disables. |
 | `TRUST_PROXY` | off | Read the client IP from `X-Real-IP` / `X-Forwarded-For` — only behind a proxy you control. |
 | `SEMANTIC_SCHOLAR_API_KEY` | – | Without it you share S2's anonymous rate limit. |
@@ -224,6 +227,7 @@ Without `AI_ACCESS_TOKEN` (and no `ACCESS_TOKEN`), without an `openai` provider,
 | `GET /api/llm/status` | Which LLM/translation providers are available. |
 | `GET /api/jobs/:id` | Background job status. |
 | `POST /api/analytics/pageview` | SPA route-change beacon for first-party page-view counts. |
+| `POST /api/analytics/event` | Privacy-safe activation and conversion events. |
 | `GET /api/admin/usage?range=7d\|30d\|90d\|all` | Aggregate usage JSON for the `/stats` dashboard. |
 | `GET /api/admin/demo-quota` | Current public-demo daily budget state. |
 | `POST /api/admin/demo-quota/reset` | Emergency reset of today's public-demo budget. |
@@ -243,9 +247,23 @@ CI runs exactly these on every push and pull request. See [CONTRIBUTING.md](CONT
 
 ## Deployment
 
-`bun run deploy` builds the frontend and rsyncs the tree to a host you configure in `scripts/deploy.sh`, then restarts the service and health-checks the URL. The bundled guide covers a sub-path deployment behind nginx with TLS, the token gate, and running it as a systemd unit — see [DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md).
+`bun run deploy` builds the frontend and rsyncs the tree to a host you configure in `scripts/deploy.sh`, then restarts the service and health-checks the URL. For current production, build with `VITE_BASE=/papers/` and `VITE_PUBLIC_ORIGIN=https://citeduo.com`; keep `ICP_BEIAN_NUMBER` in the server's private `server/.env`. The bundled guide covers the sub-path deployment behind nginx with TLS, the token gate, filing display, and systemd — see [DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md).
 
-> The [live demo](https://watchdeep.net/papers/) is open without a token and keeps the full feature set — full-text reader, server-side translation and the AI assistant — under a daily visitor/request budget; after the cap it returns `429` until local midnight. It exists to try the app, not to hold your data.
+> The [production workspace](https://citeduo.com/papers/) is open without an app token and keeps the full feature set — paper reader, translation, and the optional AI assistant — under a daily visitor/request budget. After the cap it returns `429` until local midnight. It exists to try the app, not to hold your data.
+
+## Public site and SEO/GEO
+
+The repository contains the bilingual server-rendered public site, not only the React workspace:
+
+- English landing: [`/`](https://citeduo.com/)
+- Simplified Chinese landing: [`/zh/`](https://citeduo.com/zh/)
+- Guides, comparisons, and self-hosting docs with 18 bilingual article URLs
+- `canonical`, `hreflang`, Open Graph/Twitter metadata, `WebSite`, `SoftwareApplication`, `Article`, `FAQPage`, `HowTo`, `AboutPage`, `DefinedTermSet`, and `BreadcrumbList` structured data
+- `robots.txt`, sitemap index, English/Chinese sitemaps, `llms.txt`, `llms-full.txt`, and explicit 404 responses
+- Privacy-safe first-party analytics for page views, searches, relation analysis, discovery, and GitHub Star/outbound events
+- A fixed 40-prompt bilingual GEO baseline in `docs/seo-geo/geo-monitoring-prompts-and-baseline.md`
+
+The production site passed smoke checks on 2026-11-28: bilingual pages, 28 sitemap URLs, canonical/hreflang, the `/papers/` deep-link, mobile search, and analytics beacons. Search Console/Bing submission and the `watchdeep.net` 301 remain follow-up migration steps.
 
 ## Roadmap
 
@@ -253,6 +271,8 @@ CI runs exactly these on every push and pull request. See [CONTRIBUTING.md](CONT
 - [ ] Zotero and BibTeX library import.
 - [ ] Full-text search over locally cached paper text.
 - [ ] Postgres backend for multi-user deployments.
+- [ ] Submit the production sitemap to Google Search Console and Bing Webmaster Tools, then run the first GEO baseline.
+- [ ] Switch `watchdeep.net/papers/` to a parameter-preserving 301 after the new domain has a stable indexing window.
 
 Ideas and bug reports are welcome in [issues](https://github.com/benbenlijie/citeduo/issues).
 

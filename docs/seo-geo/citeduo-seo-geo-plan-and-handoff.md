@@ -1,7 +1,7 @@
 # CiteDuo SEO/GEO 建设、迁移与转化实施计划
 
 > 文档状态：待评审  
-> 最后更新：2026-11-22
+> 最后更新：2026-11-28
 > 目标产品：CiteDuo  
 > 主域名：`https://citeduo.com`  
 > 产品仓库：`https://github.com/benbenlijie/citeduo`  
@@ -9,21 +9,32 @@
 
 ---
 
-## 0. 2026-11-22 当前状态
+## 0. 2026-11-28 当前状态
 
 > 本节优先于后文的 2026-11-19 基线；后文保留为原始计划与决策记录。
 
-- 本轮收尾以 `666d349` 为代码基线。前一轮已通过后端 293 项和前端 477 项测试，GitHub 的 `frontend`、`server`、`gitleaks`、`image` 检查均通过。
-- M1、M2、M4 大部分已实现。中英文 SSR 首页、About、3 个分类及 9 组双语文章共 28 个 sitemap URL，已配备 canonical、hreflang、robots 和真 404。新增主题为双向引文链与 CiteDuo / Litmaps 对比。
+- 当前代码基线为 `ad7b76f`。后端 296 项、前端 478 项测试通过，typecheck、lint、正式域名构建通过；GitHub `frontend`、`server`、`gitleaks`、`image` 检查全部成功。
+- M1、M2、M4 已完成。中英文 SSR 首页、About、3 个分类及 9 组双语文章共 28 个 sitemap URL，已配备 canonical、hreflang、robots、llms.txt 和真 404。内容包含双向引文链和 CiteDuo / Litmaps 对比。
 - SEO/GEO 站点能力已补齐：标题/描述压缩、FAQPage、HowTo、主题相关推荐、双语 About、Guides/Compare/Docs 聚合页、作者与实体 schema、WebP/JPEG 图片优化和 `llms.txt`。
 - 三个示例论文对已用线上 `POST /api/connect` 验证：SAM/π0 与 ALOHA/RDT 为 2 跳文献耦合，OpenVLA/RT-2 为 1 跳直接引用。原先的 OpenVLA/π0 实际返回语义桥，已替换为 OpenVLA/RT-2 并同步文案。
 - 移动端已完成第一轮体验改造：营销站使用移动优先布局、折叠菜单、卡片式表格和 44px 触控目标；应用在小于 1024px 时改为“列表 / 图谱 / 详情”单栏三标签，桌面宽度继续使用原三栏工作台。
 - 移动端回归覆盖 320、375、768、1024、1440px：无横向溢出；320/375px 营销页可见点击目标均不小于 44×44px；图谱工具条、时间轴、关联面板和详情页主要操作均达到 44px；1024px 自动恢复桌面三栏。
-- `watchdeep.net/papers/` 已部署移动端搜索与阅读改进，以及营销页埋点前缀修复。营销页 `landing_view` 已核实入库，完整转化漏斗尚待复验。
-- 公网阻塞已确认：`citeduo.com` 被火山引擎未备案域名网关拦截，HTTP 302 到 `webblock.volcengine.com`，HTTPS 在 TLS 阶段被重置。
-- 当前采用方案 A，继续在火山引擎办理 ICP 备案。备案期新营销站只做内部验收，现有 Demo 入口照常。新域名 sitemap 提交及旧域名 301 均在正式上线验收之后。
+- 已完成移动端搜索、阅读与导航改进，修复营销页子路径埋点和 favicon；`landing_view`/事件埋点可入库，正式域名下 pageview/event beacon 均返回 204。
+- `citeduo.com` 已完成备案并正式放行。生产 `/`、`/zh/`、About、分类页、`/papers/`、robots、sitemap、llms.txt 均通过公网验收，备案号 `ICP备2025465922号-3` 已显示并链接至工信部查询。
+- `/papers/` 已使用 `VITE_PUBLIC_ORIGIN=https://citeduo.com` 重新构建，OG/Twitter 地址已切换到正式域名。旧 `watchdeep.net/papers/` 仍保留 200，暂未启用 301。
 - GEO 采样统一以 [GEO 基线清单](./geo-monitoring-prompts-and-baseline.md) 为准。
-- 备案材料、放行顺序和验收命令见 [`icp-filing-and-launch-readiness.md`](./icp-filing-and-launch-readiness.md)。
+- 备案材料和正式上线验收记录见 [`icp-filing-and-launch-readiness.md`](./icp-filing-and-launch-readiness.md)。
+
+> 本文第 5 节之后保留原始实施计划、任务矩阵和历史基线，便于追溯决策。若与第 0 节或 2026-11-28 生产验收冲突，以第 0 节为准。
+
+### 0.1 2026-11-28 生产验收
+
+- `https://citeduo.com/`、`/zh/`、`/about`、`/guides/`、`/compare/`、`/docs/`、`/papers/`：HTTP 200。
+- `http://citeduo.com/` 与 `https://www.citeduo.com/`：301 到 `https://citeduo.com/`。
+- `/definitely-not-found`：真实 404；`/papers/` 与查询深链：200 + `X-Robots-Tag: noindex, follow`。
+- `sitemap-en.xml` 与 `sitemap-zh.xml`：各 14 个 URL；robots 指向 sitemap；llms.txt 可访问。
+- 移动端 390px：搜索 `attention mechanism` 返回 40 篇论文，控制台无错误。
+- 当前剩余：提交 Search Console/Bing sitemap、运行首轮 GEO baseline、等待新域名稳定后再切换旧域名 301。
 
 ---
 
@@ -150,20 +161,20 @@ CiteDuo 已经有一个可用的论文关系探索应用和一个准备长期使
 | TLS | Let's Encrypt，覆盖 `citeduo.com` 和 `www.citeduo.com` |
 | 证书有效期 | 2027-02-17 |
 | 自动续期 | Certbot 已配置 |
-| 根路径 | 临时 302 到 `/papers/` |
+| 根路径 | SSR 英文 landing，HTTP 200 |
 | `/papers/` | 200，正常加载现有应用 |
-| `/robots.txt` | 200，`text/plain`，当前仅允许抓取 |
-| `/sitemap.xml` | 尚未实现 |
+| `/robots.txt` | 200，`text/plain`，包含正式 sitemap |
+| `/sitemap.xml` | 200，sitemap index；英文和中文子 sitemap 各 14 个 URL |
 | Nginx 配置 | 已安装 `citeduo.com` vhost |
 | Nginx 备份 | `/root/nginx-backups/nginx_backup_20261119_193349.tgz` |
 
-仓库外当前留存的新域名配置：
+生产 Nginx 配置已纳入仓库：
 
 ```text
-/mnt/homeair/projects/GEO/ops/nginx/citeduo.com.conf
+deploy/nginx/citeduo.com.conf
 ```
 
-该文件应在正式实施时迁入 CiteDuo 仓库的 `deploy/nginx/`。
+旧的 `/mnt/homeair/projects/GEO/ops/nginx/citeduo.com.conf` 只作为历史参考，不是后续修改入口。
 
 ### 5.2 应用和服务器
 
@@ -181,15 +192,12 @@ CiteDuo 已经有一个可用的论文关系探索应用和一个准备长期使
 
 ### 5.3 页面现状
 
-- `/papers/` 初始 HTML 约 1.5 KB，`body` 主要只有 React 根节点。
+- `/papers/` 是 React/Vite App shell，初始 HTML 约 2 KB；公共站点首页和内容页由 Bun 服务端渲染。
 - 实际内容需要用户搜索后才由 JavaScript 产生。
-- 根路径目前没有正式 landing page。
-- 当前缺少 sitemap。
-- 当前缺少 canonical。
-- 当前缺少 `og:url`。
-- 当前 `og:image` 仍指向旧的 `watchdeep.net/paper-demo/` 路径。
-- 任何不存在的 `/papers/*` 路径可能返回 SPA shell，存在软 404 风险。
-- 根域名其他路径目前临时跳转到 `/papers/`。
+- 根路径已提供正式英文 SSR landing；sitemap、canonical、hreflang、`og:url` 和真实 404 已实现并通过生产验收。
+- `/papers/` App shell 使用 `noindex,follow`，动态查询状态不进入 sitemap。
+- `/papers/` App shell 明确 `noindex,follow`；公共站点未知路径返回真实 404。
+- 根域名公共站点不再临时跳转到 `/papers/`。
 
 ### 5.4 仓库现状
 
@@ -231,8 +239,8 @@ CiteDuo 仓库已经具备：
 
 > 按证据类型排序、解释每一跳、展示备选路线，并支持本地优先和自托管的论文关系探索工具。
 
-- 当前仓库已有文章和 README，但尚未作为 `citeduo.com` 的网页内容发布。
-- 当前缺少 CiteDuo 在独立网站、大学指南、工具综述和社区中的外部印证。
+- 文章、README 和双语站点内容已发布到 `citeduo.com`。
+- 尚待补充 CiteDuo 在独立网站、大学指南、工具综述和社区中的外部印证。
 
 ---
 
@@ -436,7 +444,7 @@ GitHub 实际 Star 数无法可靠归因到单次访问，因此：
 - 没有提交任何密钥或服务器凭据；
 - 示例论文关系可重复运行。
 
-### M1：双语站点骨架
+### M1：双语站点骨架（已完成）
 
 目标：让 `citeduo.com/` 和 `/zh/` 不再只是重定向，而是服务端渲染的产品入口。
 
@@ -459,7 +467,7 @@ GitHub 实际 Star 数无法可靠归因到单次访问，因此：
 - 未知路径返回 404。
 - `/papers/` 仍正常。
 
-### M2：技术 SEO 基线
+### M2：技术 SEO 基线（已完成）
 
 目标：建立可抓取、可索引、无重复状态的基础。
 
@@ -481,7 +489,7 @@ GitHub 实际 Star 数无法可靠归因到单次访问，因此：
 - 结构化数据反映可见内容。
 - 所有关键路由有自动测试。
 
-### M3：示例体验与 Star 转化
+### M3：示例体验与 Star 转化（核心链路已完成，数据观察中）
 
 目标：打通“搜索论文 → 关系 → 发现新论文 → Star”的路径。
 
@@ -501,7 +509,7 @@ GitHub 实际 Star 数无法可靠归因到单次访问，因此：
 - Star 提示不遮挡核心操作。
 - 所有事件有测试或人工验证。
 
-### M4：第一轮六组双语内容
+### M4：第一轮双语内容（已完成并扩展）
 
 目标：建立第一批能被搜索引擎和 AI 引用的主题资产。
 
@@ -523,7 +531,7 @@ GitHub 实际 Star 数无法可靠归因到单次访问，因此：
 - 所有对比和限制有事实依据。
 - 不复制现有文章到多个 URL 制造重复内容。
 
-### M5：发布、索引与外部印证
+### M5：发布与索引（发布完成，站长平台待接入）
 
 目标：让新站进入搜索引擎和 AI 可以发现的状态。
 
@@ -544,7 +552,7 @@ GitHub 实际 Star 数无法可靠归因到单次访问，因此：
 - 旧 App URL 仍可用。
 - 已有 30～50 个固定 prompt 的基线记录。
 
-### M6：旧域名迁移
+### M6：旧域名迁移（等待稳定窗口）
 
 目标：把旧地址平滑迁移到新域名，同时保留所有深链。
 
@@ -950,14 +958,14 @@ Prompt
 
 ### 15.6 阻塞项
 
-以下资料缺失会阻塞对应阶段：
+已解除：仓库写权限、示例论文对、中英文事实校对、分析事件设计和正式域名上线。
 
-- 未确认仓库写权限：阻塞 M0；
-- 未确认是否允许 commit/push：阻塞正式交付；
-- 未提供可验证示例论文对：阻塞 M3；
-- 未确定分析平台：阻塞 M3 埋点；
-- 未提供 Search Console/Bing 权限：阻塞 M5；
-- 未完成中英文事实校对：阻塞 M4。
+仍待外部账号或迁移窗口：
+
+- Search Console/Bing Webmaster 权限：阻塞站点地图提交和索引观测；
+- GitHub Homepage 更新：应在新域名稳定后完成；
+- `watchdeep.net` 301：等待新域名索引与运行稳定窗口；
+- GEO 首轮采样：等待正式域名可被各引擎稳定抓取。
 
 ---
 
@@ -998,30 +1006,16 @@ Prompt
 
 ### 17.2 进行中或待开始
 
-- [ ] 将本文件迁入 CiteDuo 仓库。
-- [ ] 将 Nginx 配置迁入仓库。
-- [ ] 建立产品事实表。
-- [ ] 验证示例论文对。
-- [ ] 实现双语 landing page。
-- [ ] 移除根路径临时 302。
-- [ ] 实现 sitemap 和 canonical。
-- [ ] 实现 hreflang。
-- [ ] 加入 Star 转化链路。
-- [ ] 发布第一轮内容页。
 - [ ] 接入 Search Console 和 Bing Webmaster。
-- [ ] 建立 AI baseline。
-- [ ] 更新 GitHub 和 README。
+- [ ] 运行首轮 GEO baseline。
 - [ ] 迁移旧 `/papers/` 地址。
 
-### 17.3 接手后的第一批动作
+### 17.3 接手后的下一批动作
 
-1. 阅读本文档和 CiteDuo README。
-2. 获取最新仓库并确认测试基线。
-3. 确认是否允许创建分支、提交和推送。
-4. 将 Nginx 配置和本文档纳入仓库。
-5. 建立产品事实表和示例论文对。
-6. 实施 M1 和 M2。
-7. 在预览环境完成验收后再替换根路径临时 302。
+1. 验证 Search Console 和 Bing Webmaster 的站点所有权。
+2. 提交 `https://citeduo.com/sitemap.xml` 并记录抓取状态。
+3. 使用固定的 40 条中英文题集运行首轮 GEO baseline。
+4. 观察新域名稳定性和转化事件，再按 M6 迁移映射切换旧域名 301。
 
 ### 17.4 不要做的事
 
@@ -1040,14 +1034,14 @@ Prompt
 
 第一版 SEO/GEO 公共站点完成需同时满足：
 
-### 内容
+### 内容（已完成）
 
 - 英文 landing 和中文 `/zh/` 完成；
-- 六组核心内容页完成；
+- 9 组双语内容页完成；
 - 中英文事实一致；
 - 每个页面有明确 CTA。
 
-### 技术
+### 技术（已完成）
 
 - 页面首屏 HTML 有正文；
 - canonical、hreflang、OG、结构化数据正确；
@@ -1055,27 +1049,26 @@ Prompt
 - 未知路径返回 404；
 - `/papers/` 和所有查询深链无回归。
 
-### 转化
+### 转化（已完成基础链路）
 
 - 示例论文入口有效；
 - `discovery_success` 可观测；
 - Star CTA 在价值后出现；
 - Star 点击和 GitHub 出站可统计。
 
-### SEO/GEO
+### SEO/GEO（上线完成，观测待执行）
 
-- Search Console 和 Bing 已接入；
-- sitemap 已提交；
-- 30～50 个 prompt 已完成 baseline；
+- Search Console 和 Bing 接入待执行；
+- sitemap 提交待执行；
+- 40 个固定 prompt 已准备，首轮 baseline 待执行；
 - 外部描述与官网一致；
 - 至少开始合规的外部内容分发。
 
-### 发布
+### 发布（已完成，迁移待执行）
 
 - 通过 PR 审查；
 - 通过自动化测试；
-- 通过预览验收；
-- 生产 smoke test 通过；
+- 通过内部/生产 smoke test；
 - 有可执行回滚路径。
 
 ---
@@ -1158,10 +1151,6 @@ curl -I https://www.citeduo.com/
 
 ## 22. 最终交接说明
 
-当前基础设施已经完成了“域名可达”的部分，但还没有完成“产品可发现”和“转化可衡量”的部分。
-
-接手人不应把根路径临时 302 当成最终方案。第一项实质性工程任务应是：
-
-> 在 CiteDuo 仓库中实现服务端渲染的中英双语 landing page，并同时建立 canonical、hreflang、robots、sitemap、示例论文 CTA 和 Star 转化埋点。
+当前已完成“域名可达、产品可发现基础、移动端体验和转化埋点”的工程交付。剩余工作是站长平台接入、GEO 首轮采样和旧域名迁移，不应重新实施 M1/M2/M4。
 
 完成这项任务后，再进入内容扩展、搜索平台提交、外部印证和旧域名迁移。

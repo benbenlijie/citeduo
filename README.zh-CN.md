@@ -7,9 +7,11 @@
 [![Bun](https://img.shields.io/badge/Bun-1.3%2B-black?logo=bun)](https://bun.sh)
 [![React](https://img.shields.io/badge/React-18-61dafb?logo=react)](https://react.dev)
 
-**[在线 Demo →](https://watchdeep.net/papers/)** · [English](README.md) · [架构说明](ARCHITECTURE.md)
+**[打开 CiteDuo →](https://citeduo.com/)** · [进入论文工作台](https://citeduo.com/papers/) · [English](README.md) · [架构说明](ARCHITECTURE.md)
 
-公开 demo 无需口令，但有每日访客/请求预算；超出后会返回友好的 `429`，避免流量突增带来 API 或 LLM 账单。想无限使用请在本地部署。
+正式站点已经上线：[citeduo.com](https://citeduo.com/)。交互式论文工作台位于 [`/papers/`](https://citeduo.com/papers/)，公开实例有每日访客/请求预算；超出后返回 `429`，避免突发流量带来上游 API 或 LLM 账单。想无限使用并完全掌握数据，请本地部署。
+
+旧 Demo 地址 [`watchdeep.net/papers/`](https://watchdeep.net/papers/) 在迁移窗口内继续保留，暂未切换 301，因此历史深链仍然可用。
 
 ![聚类图例：悬停预览主题，点击固定](docs/images/graph-demo.gif)
 
@@ -157,6 +159,8 @@ citeduo/
 | `DEMO_DAILY_REQUEST_LIMIT` | `0` | 公开 demo 每日页面/API 请求上限；`0` = 不限。 |
 | `DEMO_ALERT_WEBHOOK` | – | 超限报警 webhook；不填写 journal。 |
 | `DEMO_ALERT_EMAIL` | – | 超限报警邮件收件人；需同时配置 `SMTP_HOST` / `SMTP_USER` / `SMTP_PASS`。QQ 邮箱填授权码，不是登录密码。 |
+| `ANALYTICS_ENABLED` | `1` | 设为 `0` 完全关闭第一方使用统计。 |
+| `ICP_BEIAN_NUMBER` | – | 可选的 ICP 备案号；配置后在公共站点和工作台页脚显示，并链接到 `https://beian.miit.gov.cn/`。 |
 | `RATE_LIMIT_PER_MIN` | `120` | 每 IP 每分钟 `/api/*` 请求数；`0` 关闭。 |
 | `TRUST_PROXY` | 关闭 | 从 `X-Real-IP` / `X-Forwarded-For` 取客户端 IP——仅在你可控的反向代理之后开启。 |
 | `SEMANTIC_SCHOLAR_API_KEY` | – | 不配置则共享 S2 匿名限流。 |
@@ -218,13 +222,15 @@ INTERNAL_TOKEN=               # 内部检索接口的共享口令；缺省时每
 | `POST /api/ai/session` · `POST /api/ai/chat` · `GET /api/ai/stream` · `GET /api/ai/history` · `POST /api/ai/abort` | AI 助手会话、流式回答与工具活动。 |
 | `GET /api/llm/status` | 当前可用的 LLM / 翻译 provider。 |
 | `GET /api/jobs/:id` | 异步任务状态。 |
+| `POST /api/analytics/pageview` | SPA 路由变化的第一方页面浏览统计。 |
+| `POST /api/analytics/event` | 隐私安全的激活与转化事件。 |
 | `GET /api/paper/session/:id/search?q=` · `GET /api/paper/session/:id/section/:idx` | 助手工具用的全文检索（`X-Internal-Token` 保护）。 |
 
 ## 开发
 
 ```bash
-bun run test:server                        # 后端（220 项）
-pnpm --dir academic-paper-explorer test    # 前端（412 项）
+bun run test:server                        # 后端（296 项）
+pnpm --dir academic-paper-explorer test    # 前端（478 项）
 bun run typecheck:server
 pnpm --dir academic-paper-explorer typecheck
 pnpm --dir academic-paper-explorer lint
@@ -234,9 +240,23 @@ CI 在每次 push 与 PR 上跑的就是这些。提交信息约定与开发流�
 
 ## 部署
 
-`bun run deploy` 会构建前端、把仓库同步到 `scripts/deploy.sh` 里配置的主机，然后重启服务并做健康检查。仓库内的指南覆盖了 nginx + TLS 的子路径部署、访问口令与 systemd 常驻——见 [DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md)。
+`bun run deploy` 会构建前端、把仓库同步到 `scripts/deploy.sh` 里配置的主机，然后重启服务并做健康检查。当前生产站使用 `VITE_BASE=/papers/`、`VITE_PUBLIC_ORIGIN=https://citeduo.com`；备案号通过服务器私有 `server/.env` 的 `ICP_BEIAN_NUMBER` 配置。指南覆盖 nginx + TLS 子路径部署、备案号、访问口令与 systemd——见 [DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md)。
 
-> [在线 Demo](https://watchdeep.net/papers/) 不设应用口令，保留完整功能（全文阅读、服务端翻译、AI 助手），但有每日访客/请求预算；超限后当天返回 `429`，次日自动恢复。它只用于试用，不适合存放你的数据。
+> [正式工作台](https://citeduo.com/papers/) 不设应用口令，保留完整功能（论文阅读、服务端翻译、可选 AI 助手），但有每日访客/请求预算；超限后当天返回 `429`，次日自动恢复。它只用于试用，不适合存放你的数据。
+
+## 公共站点与 SEO/GEO
+
+仓库同时包含服务端渲染的双语公共站点：
+
+- 英文首页：[`/`](https://citeduo.com/)
+- 中文首页：[`/zh/`](https://citeduo.com/zh/)
+- Guides、Compare、Docs 聚合页和 18 个双语内容 URL
+- canonical、hreflang、Open Graph/Twitter、WebSite、SoftwareApplication、Article、FAQPage、HowTo、AboutPage、DefinedTermSet、BreadcrumbList 结构化数据
+- robots、sitemap index、中英文 sitemap、`llms.txt`、`llms-full.txt` 和真实 404
+- 页面浏览、搜索、关联分析、论文发现和 GitHub Star/出站等隐私安全的第一方埋点
+- `docs/seo-geo/geo-monitoring-prompts-and-baseline.md` 中的 40 条中英文 GEO 固定题集
+
+正式站已于 2026-11-28 通过双语页面、28 个 sitemap URL、canonical/hreflang、`/papers/` 深链、移动端搜索和埋点冒烟检查。Search Console/Bing 提交与旧域名 301 仍是后续迁移步骤。
 
 ## 路线图
 

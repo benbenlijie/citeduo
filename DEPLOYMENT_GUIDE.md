@@ -184,6 +184,7 @@ OPENALEX_API_KEY=...               # 可选，摆脱匿名限流
 LLM_PROVIDERS=[...]                # 翻译/AI 需要
 OPENCODE_BIN=/usr/local/bin/opencode  # AI 助手需要；不在 PATH 时填绝对路径
 # OPENCODE_ENABLED=0              # 设为 0 可关闭 AI 助手（保留翻译）
+# ICP_BEIAN_NUMBER=ICP备XXXXXXXX号-X  # ICP 通过后填写；留空时页脚隐藏
 ```
 
 ### 5.3 systemd 常驻（系统级）
@@ -247,6 +248,8 @@ sudo ufw deny 8787/tcp   # 应用端口不对外
 
 ### 5.7 访问
 浏览器打开 `https://citeduo.com/?token=你的口令` 一次，服务端写入 Cookie 后会跳转到 `https://citeduo.com/`，之后正常使用。
+
+通过 ICP 备案后，在 `server/.env` 填写 `ICP_BEIAN_NUMBER` 并重启服务。英文/中文公共站点和 `/papers/` 工作台页脚会显示备案号，并链接到 `https://beian.miit.gov.cn/`。备案号不应提交到 Git。
 
 ### 5.8 备份与更新
 ```bash
@@ -346,7 +349,7 @@ $EDITOR scripts/deploy.env      # REMOTE / DIR / VITE_BASE / VITE_PUBLIC_ORIGIN 
 bun run deploy          # = bash scripts/deploy.sh
 ```
 
-脚本会：按 `VITE_BASE` 和 `VITE_PUBLIC_ORIGIN` 构建前端 → `rsync` 同步（排除 .git/node_modules/data/server/.env/docs）→ 远端 `bun install --frozen-lockfile --production` → `systemctl restart $SERVICE` → 健康检查 `$PUBLIC_URL`（留空则跳过）。当前临时 Demo 应使用 `VITE_BASE=/papers/` 和 `VITE_PUBLIC_ORIGIN=https://watchdeep.net`；ICP 备案完成后改为 `https://citeduo.com`。
+脚本会：按 `VITE_BASE` 和 `VITE_PUBLIC_ORIGIN` 构建前端 → `rsync` 同步（排除 .git/node_modules/data/server/.env/docs）→ 远端 `bun install --frozen-lockfile --production` → `systemctl restart $SERVICE` → 健康检查 `$PUBLIC_URL`（留空则跳过）。当前正式站应使用 `VITE_BASE=/papers/` 和 `VITE_PUBLIC_ORIGIN=https://citeduo.com`；备案号继续只保存在生产服务器的 `server/.env`。
 
 常用变体（环境变量优先于 `deploy.env`）：
 

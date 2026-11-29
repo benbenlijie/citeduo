@@ -1,15 +1,15 @@
 # ICP 备案与上线准备清单（`citeduo.com`）
 
-> 更新日期：2026-11-21
-> 适用场景：继续使用火山引擎大陆节点，先完成 ICP 备案，再开放 `citeduo.com`。
+> 更新日期：2026-11-28
+> 状态：ICP 已完成，正式站已上线；本文保留材料、上线验收与迁移清单。
 > 说明：具体材料、审核时长和页面文案以火山引擎备案控制台及管局最新要求为准；本文档只整理工程侧需要准备和验收的事项。
 
 ## 1. 当前状态
 
-- 源站、Nginx 配置、双语 SSR 页面、sitemap、robots、404 和 `/papers/` 深链已在生产服务器准备完成。
-- `citeduo.com` 当前被火山引擎未备案域名网关拦截：HTTP 302 到 `webblock.volcengine.com`，HTTPS 在 TLS 阶段被重置。
-- 现有在线 Demo 继续使用 `https://watchdeep.net/papers/`。新营销站在备案期只做内部验收。
-- 备案期间不要启用 `watchdeep.net` 到 `citeduo.com` 的 301，也不要向 Search Console/Bing 提交新域名 sitemap。
+- 源站、Nginx、双语 SSR、sitemap、robots、404、`/papers/` 深链已部署。
+- ICP 备案号：`ICP备2025465922号-3`。生产 `server/.env` 通过 `ICP_BEIAN_NUMBER` 注入，公共站点与工作台页脚均已显示。
+- `https://citeduo.com/` 已公网可访问；`watchdeep.net/papers/` 继续保留 200，旧域名 301 暂未启用。
+- Search Console/Bing 提交与旧域名迁移仍待执行。
 
 ## 2. 备案材料清单
 
@@ -51,21 +51,19 @@
 
 > 备案期间保持域名解析和服务器不变；不要在审核过程中把 `citeduo.com` 切换到海外入口或删除现有源站配置。
 
-## 4. 备案期间可以继续做的事
+## 4. 备案通过后的收尾工作
 
 - 继续完善中英文内容页和事实一致性。
-- 在本地验证营销页和应用功能。备案期不对外分发营销页链接。
-- 运行 `bun run test:server`、前端测试、typecheck、lint 和构建。
-- 验证示例论文对和两篇论文关系分析。
-- 准备 Search Console/Bing 账号和验证方式，但不要提交未放行的 sitemap。
-- 准备 GEO prompt 基线和外部分发素材。
-- 检查 Nginx、证书、systemd 和回滚路径。
+- 运行 `docs/seo-geo/geo-monitoring-prompts-and-baseline.md` 的首轮 GEO 采样。
+- 在 Google Search Console 和 Bing Webmaster Tools 验证域名并提交 `https://citeduo.com/sitemap.xml`。
+- 观察新域名稳定性和抓取情况，保留旧 Demo 作为回滚窗口。
+- 稳定 1–2 周后，再按迁移映射启用旧域名 301。
 
 ## 5. 备案通过后的上线顺序
 
 ### 5.1 代码与构建
 
-1. 获批后在 `server/.env` 填入正式的 `ICP_BEIAN_NUMBER`。服务重启后验证中英文首页和工作台首页页脚都显示完整号码，并指向 `https://beian.miit.gov.cn/`。留空则隐藏。
+1. 已完成：生产 `server/.env` 填入 `ICP_BEIAN_NUMBER=ICP备2025465922号-3`，中英文首页和工作台页脚显示完整号码，并指向 `https://beian.miit.gov.cn/`。
 2. 使用正式域名构建：
 
 ```bash
@@ -102,14 +100,14 @@ curl -sI http://citeduo.com/
 curl -sI https://www.citeduo.com/
 ```
 
-预期首页、中文页、About、三个分类聚合页和 `/papers/` 深链均为 200。两个语言 sitemap 分别验收全部 14 个 URL，并核对 canonical 与 hreflang。`robots.txt` 包含 sitemap，`llms.txt` 可读，未知路径返回 404，HTTP 和 `www` 正确跳转。
+已验证：首页、中文页、About、三个分类聚合页和 `/papers/` 深链均为 200；两个语言 sitemap 各 14 个 URL；canonical/hreflang 正确；robots 包含 sitemap；llms.txt 可读；未知路径 404；HTTP 和 www 正确跳转；移动端搜索与正式域名埋点均正常。
 
-### 5.4 站长平台
+### 5.4 站长平台（待完成）
 
-1. Google Search Console 验证 `citeduo.com`。
-2. Bing Webmaster Tools 验证 `citeduo.com`。
-3. 提交 `https://citeduo.com/sitemap.xml`。
-4. 检查抓取统计、canonical、hreflang 和 404。
+1. 待执行：Google Search Console 验证 `citeduo.com`。
+2. 待执行：Bing Webmaster Tools 验证 `citeduo.com`。
+3. 待执行：提交 `https://citeduo.com/sitemap.xml`。
+4. 待执行：检查抓取统计、canonical、hreflang 和 404。
 
 ### 5.5 GEO baseline
 
@@ -119,7 +117,7 @@ curl -sI https://www.citeduo.com/
 
 只有在新站满足以下条件后，才启用 `watchdeep.net` 的 301：
 
-- `citeduo.com` 连续稳定可访问。
+- `citeduo.com` 连续稳定可访问（已完成初始生产验收，继续观察）。
 - 双语首页、About、分类聚合页、18 个双语文章 URL 和 `/papers/` 深链验收通过。
 - Search Console 和 Bing 已接入。
 - 旧地址查询参数映射通过。
