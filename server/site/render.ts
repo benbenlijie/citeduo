@@ -1223,6 +1223,8 @@ function renderHead(meta: ResolvedPageMeta, jsonLdBlocks: Record<string, unknown
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#fcfbf8">
+<meta name="google-site-verification" content="h2R4V-__NeyES2HKu5yUZrfaoANxaM1f12TYLx_PObE">
+<meta name="msvalidate.01" content="1BF7649E3FE3669FE977AAEC1E979E23">
 <link rel="icon" href="/site-assets/favicon.svg" type="image/svg+xml">
 <title>${escapeHtml(meta.title)}</title>
 <meta name="description" content="${escapeHtml(meta.description)}">
@@ -2193,6 +2195,8 @@ export function renderNotFoundPage(pathname: string): string {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#fcfbf8">
+<meta name="google-site-verification" content="h2R4V-__NeyES2HKu5yUZrfaoANxaM1f12TYLx_PObE">
+<meta name="msvalidate.01" content="1BF7649E3FE3669FE977AAEC1E979E23">
 <link rel="icon" href="/site-assets/favicon.svg" type="image/svg+xml">
 <title>${escapeHtml(title)}</title>
 <meta name="robots" content="noindex,follow">

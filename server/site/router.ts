@@ -246,6 +246,7 @@ export function isPublicSitePath(pathname: string): boolean {
     pathname.startsWith('/about/') ||
     pathname.startsWith('/zh/about') ||
     pathname.startsWith('/site-assets/') ||
+    pathname === '/google1bc8cbc240a2d383.html' ||
     pathname === '/llms.txt' ||
     pathname === '/llms-full.txt' ||
     pathname === '/robots.txt' ||
@@ -269,6 +270,18 @@ export async function handlePublicSiteRequest(req: Request, url: URL): Promise<R
 
   const headOnly = (res: Response): Response =>
     req.method === 'HEAD' ? new Response(null, { status: res.status, headers: res.headers }) : res
+
+  if (p === '/google1bc8cbc240a2d383.html') {
+    return headOnly(
+      new Response('google-site-verification: google1bc8cbc240a2d383.html', {
+        status: 200,
+        headers: {
+          'Content-Type': 'text/html; charset=utf-8',
+          'Cache-Control': 'public, max-age=3600',
+        },
+      }),
+    )
+  }
 
   if (p === '/robots.txt') {
     return headOnly(
