@@ -9,8 +9,8 @@
 
 | 项目 | 状态 | 验收细节 |
 |---|---|---|
-| **Google Search Console** | ✅ 已验证 + 已提交 Sitemap | 属性 `https://citeduo.com/` 通过 DNS TXT 自动验证；`https://citeduo.com/sitemap.xml` 提交成功 |
-| **Bing Webmaster Tools** | ✅ 已验证 + Sitemap 抓取成功 | 通过 `<meta name="msvalidate.01">` 验证；`https://citeduo.com/sitemap.xml` 状态 **`Success`**（已识别 2 个子 sitemap：`sitemap-en.xml`、`sitemap-zh.xml`） |
+| **Google Search Console** | ✅ 已验证 + Sitemap 抓取成功 | 属性 `https://citeduo.com/` 通过 DNS TXT 自动验证；`https://citeduo.com/sitemap.xml` 状态 **`Success`**，已发现全部 **`28`** 个页面（Last read: 2026-11-30） |
+| **Bing Webmaster Tools** | ✅ 已验证 + Sitemap 抓取成功 | 通过 `<meta name="msvalidate.01">` 验证；`https://citeduo.com/sitemap.xml` 状态 **`Success`**（`bingbot` 已抓取 `/sitemap-en.xml` 与 `/sitemap-zh.xml`） |
 | **GitHub 实体同步** | ✅ 已更新 | `benbenlijie/citeduo` Homepage 更新为 `https://citeduo.com/`，中英文 README 与官网 `sameAs` 对齐 |
 | **GitHub 业务基线** | 已记录 | Stars: `3` · Forks: `2`（2026-11-29） |
 | **线上技术验收** | ✅ 通过 | 28/28 Sitemap URL 返回 `200`、`gzip` 压缩生效、公开页无 `Set-Cookie`、`/llms.txt` & `/llms-full.txt` 返回 `200`、真 `404` |
@@ -27,7 +27,8 @@
 | `Googlebot` | 4 | 2 | 已抓取 `/robots.txt`（200） |
 | `Applebot` | 4 | 4 | 已抓取内容页 |
 | `ClaudeBot` | 2 | 1 | 已到访 |
-| `bingbot` / `PerplexityBot` | 0 | 0 | 已于 2026-11-29 接入 Bing Webmaster 并成功抓取 Sitemap，后续复核 |
+| `bingbot` | 0 → **18** | 接入后即刻抓取 `/robots.txt`、`/`、`/sitemap.xml`、`/sitemap-en.xml`、`/sitemap-zh.xml`（均 200） |
+| `Googlebot`（11-29~30 次日） | 4 → **180** | 已批量抓取中英文指南与对比页，GSC 识别 28/28 页面 |
 
 ---
 
