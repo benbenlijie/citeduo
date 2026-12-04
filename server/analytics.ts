@@ -30,12 +30,16 @@ const MAX_REFERRER = 300
 
 export const CLIENT_CONVERSION_EVENTS = [
   'landing_view',
+  'page_view',
   'example_open',
+  'workspace_open',
   'demo_start',
   'paper_search_success',
   'network_view',
   'relation_analysis_started',
   'relation_analysis_success',
+  'relation_analysis_no_path',
+  'relation_analysis_failed',
   'new_paper_opened',
   'star_cta_view',
   'star_cta_click',
@@ -221,6 +225,11 @@ export function isTrackablePath(pathname: string): boolean {
   return !/\.(?:js|mjs|css|map|png|jpe?g|gif|svg|ico|webp|avif|woff2?|ttf|otf|eot|txt|xml|json|pdf)$/i.test(pathname)
 }
 
+/** An analytics beacon must not mint or overwrite the workspace quota cookie. */
+export function hasVisitorIdentity(req: Request): boolean {
+  return VISITOR_RE.test(cookieValue(req.headers.get('cookie'), VISITOR_COOKIE) ?? '')
+}
+
 /**
  * Identity is needed even when analytics is off: the public-demo quota counts
  * unique visitor cookies without writing usage events.
@@ -324,12 +333,14 @@ export function recordPageView(
     browser: browserFamily(ua),
     device: deviceKind(ua),
     status: 200,
+    meta: { surface: 'workspace' },
   }, database)
 }
 
 const ALLOWED_CONVERSION_SET = new Set<string>(CLIENT_CONVERSION_EVENTS)
 const SAFE_META_KEYS = new Set([
   'locale',
+  'surface',
   'placement',
   'pair',
   'kind',
@@ -361,6 +372,8 @@ export function recordClientEvent(
 ): boolean {
   if (typeof body.event !== 'string' || !ALLOWED_CONVERSION_SET.has(body.event)) return false
   const parsed = body.path != null ? sanitizePagePath(body.path) : { path: '/' }
+  const meta = sanitizeConversionMeta(body.meta)
+  if (meta.surface !== 'home' && meta.surface !== 'content' && meta.surface !== 'workspace') delete meta.surface
   const ua = req.headers.get('user-agent') ?? ''
   const explicitPaperId = cleanId(body.paperId)
   // Conversion events intentionally never store search query text or tokens.
@@ -372,7 +385,7 @@ export function recordClientEvent(
     browser: browserFamily(ua),
     device: deviceKind(ua),
     status: 200,
-    meta: sanitizeConversionMeta(body.meta),
+    meta,
   }, database)
   return true
 }

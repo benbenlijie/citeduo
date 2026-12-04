@@ -1,5 +1,6 @@
 import React from 'react'
 import { act, render, screen, within } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import HomePage from './HomePage'
 import { useUiStore } from '../store/useUiStore'
@@ -43,17 +44,28 @@ beforeEach(() => {
   })
 })
 
+function renderHome() {
+  return render(<MemoryRouter basename="/papers" initialEntries={['/papers/']}><HomePage /></MemoryRouter>)
+}
+
+it('offers direct, versioned evidence examples before a search', () => {
+  renderHome()
+  const entry = screen.getByRole('navigation', { name: '论文阅读试读' })
+  expect(within(entry).getAllByRole('link')).toHaveLength(3)
+  expect(within(entry).getByRole('link', { name: 'OpenVLA' })).toHaveAttribute('href', '/papers/read/2406.09246v3')
+})
+
 it('shows the official filing link only once a number is configured', async () => {
   const number = '测试ICP备00000000号-1'
   configMock.getConfig.mockResolvedValue({ connectLocalOnly: false, icpBeianNumber: number })
-  render(<HomePage />)
+  renderHome()
   expect(screen.queryByRole('link', { name: number })).not.toBeInTheDocument()
   expect(await screen.findByRole('link', { name: number })).toHaveAttribute('href', 'https://beian.miit.gov.cn/')
 })
 
 describe('mobile pane selection', () => {
   it('shows the list when a search is submitted', () => {
-    render(<HomePage />)
+    renderHome()
 
     act(() => useUiStore.getState().submitQuery({ query: 'attention', query_type: 'keyword' }))
 
@@ -62,7 +74,7 @@ describe('mobile pane selection', () => {
   })
 
   it('shows the graph after a paper is selected', () => {
-    render(<HomePage />)
+    renderHome()
     act(() => useUiStore.getState().submitQuery({ query: 'attention', query_type: 'keyword' }))
     act(() => useUiStore.getState().selectRootPaper(paper))
 

@@ -11,7 +11,7 @@ import {
   X,
 } from 'lucide-react'
 import { useUiStore } from '../store/useUiStore'
-import { api } from '../services/api'
+import { api, ApiError } from '../services/api'
 import { usePaperConnection } from '../hooks/usePaperConnection'
 import { useGraphSelection } from '../hooks/useGraphSelection'
 import { resolvePaperKey } from '../lib/paperKey'
@@ -255,7 +255,9 @@ const ConnectionPanel: React.FC = () => {
     }
   }, [])
 
-  const live = allowUpstream ?? (serverLocalOnly === null ? undefined : !serverLocalOnly)
+  // The backend already enforces its default. Resolving /config must not
+  // change the query key and repeat a deep-linked lookup.
+  const live = serverLocalOnly === true ? undefined : allowUpstream ?? undefined
 
   const query = usePaperConnection(
     connectionRequest?.fromId ?? null,
@@ -267,6 +269,7 @@ const ConnectionPanel: React.FC = () => {
   const [discoveredNewPaper, setDiscoveredNewPaper] = useState(false)
   const lastStartedKey = useRef<string | null>(null)
   const lastSuccessKey = useRef<string | null>(null)
+  const lastNegativeKey = useRef<string | null>(null)
 
   useEffect(() => {
     if (!connectionRequest?.fromId || !connectionRequest?.toId) return
@@ -306,6 +309,28 @@ const ConnectionPanel: React.FC = () => {
       },
     })
   }, [connection, connectionFrom, connectionTo])
+
+  useEffect(() => {
+    if (!connectionRequest || query.isFetching) return
+    const key = `${connectionRequest.fromId}->${connectionRequest.toId}:${live}`
+    if (query.isError && !query.data) {
+      const outcome = `${key}:error:${query.errorUpdatedAt}`
+      if (lastNegativeKey.current === outcome) return
+      lastNegativeKey.current = outcome
+      const error = query.error
+      const kind = error instanceof ApiError && (error.status === 429 || error.code === 'RATE_LIMITED') ? 'rate_limited'
+        : (error instanceof ApiError && error.status === 504) || error?.name === 'TimeoutError' ? 'timeout'
+          : error instanceof ApiError && error.code === 'UPSTREAM_FAILED' ? 'upstream_unavailable' : 'other'
+      trackConversionEvent('relation_analysis_failed', { meta: { kind } })
+    } else if (query.isSuccess && !query.data.best) {
+      const outcome = `${key}:no_path:${query.dataUpdatedAt}`
+      if (lastNegativeKey.current === outcome) return
+      lastNegativeKey.current = outcome
+      const kind = query.data.stats.upstreamUnavailable ? 'upstream_unavailable'
+        : query.data.stats.truncated ? 'bounded' : 'searched'
+      trackConversionEvent('relation_analysis_no_path', { meta: { kind } })
+    }
+  }, [connectionRequest, live, query.isFetching, query.isError, query.isSuccess, query.error, query.errorUpdatedAt, query.data, query.dataUpdatedAt])
 
   const candidates = useMemo<Candidate[]>(() => {
     const all: (Candidate | null)[] = [
@@ -411,20 +436,20 @@ const ConnectionPanel: React.FC = () => {
         ) : (
           <label
             className="flex min-h-11 items-center gap-2 text-xs leading-relaxed text-gray-400"
-            title="本地找不到链路时，实时查询 Semantic Scholar。关闭后只用本地缓存，更快，但可能漏掉新论文。"
+            title="有需要时联网扩展引用网络；关闭后仍可联网确认端点，但不再扩展。"
           >
             <input
               type="checkbox"
               aria-label="允许联网扩展：本地找不到链路时实时查询 Semantic Scholar"
               className="mt-0.5 h-5 w-5 shrink-0 accent-emerald-500"
-              checked={live ?? false}
+              checked={live ?? (serverLocalOnly === false)}
               disabled={serverLocalOnly === null}
               onChange={(e) => setAllowUpstream(e.target.checked)}
             />
             <span>
               允许联网扩展
               <span className="hidden text-gray-500 sm:inline">
-                ：本地找不到链路时，实时查询 Semantic Scholar。关闭后只用本地缓存，更快，但可能漏掉新论文。
+                ：本地和端点参考文献未找到链路时，继续实时扩展。关闭后仍可联网确认端点，但不再扩展。
               </span>
             </span>
           </label>
@@ -442,16 +467,23 @@ const ConnectionPanel: React.FC = () => {
           <p className="text-rose-400">{query.error instanceof Error ? query.error.message : '关联检索失败'}</p>
         )}
 
+        {!loading && connection?.stats.truncated && (
+          <p className="flex items-start gap-1.5 text-amber-400" role="status">
+            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+            {connection.stats.deadlineExceeded ? '搜索达到时间上限，结果可能不完整。' : '搜索范围有限，可能还有其他路径。'}
+          </p>
+        )}
+
         {!loading && connection && !connection.best && (
           <div className="space-y-2">
             <p className="flex items-start gap-1.5 text-gray-300">
               <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-400" />
-              <span>没有找到引用链路、共同引用或语义关联。</span>
+              <span>在本次搜索范围内未找到引用链路、共同引用或语义关联。</span>
             </p>
             {connection.stats.upstreamUnavailable && (
               <p className="flex items-start gap-1.5 text-amber-400">
                 <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                <span>上游检索暂时不可用，本次结论只基于本地缓存，稍后可重试。</span>
+                <span>未能获取部分上游数据，结果可能不完整，稍后可重试。</span>
               </p>
             )}
             <Signals connection={connection} />
@@ -470,12 +502,12 @@ const ConnectionPanel: React.FC = () => {
                 {KIND_LABEL[connection.best.kind]}
               </span>
               <span className="text-gray-500">
-                {connection.best.hopCount} 跳 · {connection.stats.source === 'live' ? '含联网扩展' : '来自本地缓存'}
+                {connection.best.hopCount} 跳 · {connection.stats.source === 'live' ? '含联网扩展' : '未进行联网扩展'}
               </span>
               {connection.stats.upstreamUnavailable && (
                 <span className="flex items-center gap-1 text-amber-400">
                   <AlertTriangle className="h-3 w-3" />
-                  上游不可用
+                  部分上游数据不可用
                 </span>
               )}
             </div>

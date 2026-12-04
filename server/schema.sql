@@ -174,6 +174,30 @@ create index if not exists usage_events_event_idx     on usage_events(event, cre
 create index if not exists usage_events_visitor_idx   on usage_events(visitor_id, created_at);
 create index if not exists usage_events_paper_idx     on usage_events(paper_id, created_at);
 
+-- Growth attribution: tab-session ids with no link to the quota or usage identity.
+create table if not exists growth_sessions (
+  id              text primary key,
+  landing_path    text not null,
+  landing_surface text not null,
+  locale          text not null,
+  channel         text not null,
+  source          text not null,
+  campaign        text,
+  started_at      text not null default (datetime('now'))
+);
+create index if not exists growth_sessions_started_idx on growth_sessions(started_at);
+
+create table if not exists growth_events (
+  session_id text not null references growth_sessions(id) on delete cascade,
+  event      text not null,
+  path       text not null,
+  surface    text not null,
+  locale     text not null,
+  detail     text not null default '',
+  created_at text not null default (datetime('now')),
+  primary key (session_id, event, path, detail)
+);
+
 -- Public-demo daily budget. `day` is the local calendar day; once `blocked`
 -- flips, the rest of that day is refused without touching the counter again.
 -- `demo_visitors` deduplicates the anonymous cookie id per day.

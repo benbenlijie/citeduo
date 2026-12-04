@@ -220,6 +220,24 @@ describe('findConnection', () => {
     expect(result.best!.summary).toContain('引用了')
   })
 
+  test('retains the direct citation in both query orders beyond the neighbor cap', async () => {
+    const shared = Array.from({ length: 100 }, (_, i) => paper(`SHARED_${i}`, { citationCount: 1000 - i }))
+    world.papers.set(A, paper(A, { references: [...shared, paper(B, { citationCount: 1 })] }))
+    world.papers.set(B, paper(B, { references: shared }))
+
+    const forward = await run(A, B, { live: false })
+    expect(forward.best?.kind).toBe('direct')
+    expect(forward.best?.hops[0]).toMatchObject({ from: A, to: B, forward: true })
+    expect(forward.signals.sharedReferences[0]?.id).toBe('SHARED_0')
+
+    // Do not let the previously persisted result mask a regression in the reverse query.
+    database.run('delete from paper_relations')
+    database.run('delete from citations')
+    const reverse = await findConnection(B, A, { db: database, live: false })
+    expect(reverse.best?.kind).toBe('direct')
+    expect(reverse.best?.hops[0]).toMatchObject({ from: A, to: B, forward: false })
+  })
+
   test('detects bibliographic coupling through a shared reference', async () => {
     // S2 embeds reference titles, which is where the prose gets its labels.
     world.papers.set(A, paper(A, { references: [paper(X, { title: '共同祖先' }), paper('R1')] }))
@@ -428,6 +446,23 @@ describe('findConnection', () => {
     expect(result.stats.upstreamUnavailable).toBe(true)
   })
 
+  test('warms endpoint aliases so arXiv and DOI lookups can fall back to cache', async () => {
+    const arxivA = '2406.09246'
+    const arxivB = '2307.15818'
+    world.papers.set(`ARXIV:${arxivA}`, paper(A, { externalIds: { ArXiv: arxivA, DOI: '10.1234/Alphabet' }, references: [paper(B)] }))
+    world.papers.set(`ARXIV:${arxivB}`, paper(B, { externalIds: { ArXiv: arxivB } }))
+    const first = await run(arxivA, arxivB)
+    expect(first.best?.kind).toBe('direct')
+
+    globalThis.fetch = (async () => new Response('{}', { status: 401 })) as unknown as typeof fetch
+    for (const id of [arxivA, '10.1234/alphabet']) {
+      const cached = await findConnection(id, arxivB, { db: database })
+      expect(cached.best?.hops[0]).toMatchObject({ from: A, to: B, forward: true })
+      expect(cached.from.title).toBe(`论文 ${A}`)
+      expect(cached.stats.upstreamUnavailable).toBe(true)
+    }
+  })
+
   test('still reports a genuinely unknown paper as not found when offline', async () => {
     restore = mockS2(world)
     globalThis.fetch = (async () => new Response('{}', { status: 404 })) as unknown as typeof fetch
@@ -439,6 +474,89 @@ describe('findConnection', () => {
   test('propagates a missing endpoint as a 404-style ApiError', async () => {
     world.papers.set(A, paper(A))
     await expect(run()).rejects.toMatchObject({ code: 'PAPER_NOT_FOUND' })
+  })
+
+  const pauseStage = (match: (url: string, ids: string[]) => boolean) => {
+    restore = mockS2(world)
+    const normal = globalThis.fetch
+    const stage = { calls: 0, aborted: 0 }
+    globalThis.fetch = (async (url: string, init?: RequestInit) => {
+      const ids = typeof init?.body === 'string' ? JSON.parse(init.body).ids ?? [] : []
+      if (!match(String(url), ids)) return normal(url, init)
+      stage.calls++
+      // Deliberately don't settle the transport; the waiting query must still
+      // return on cancellation and must propagate it to the underlying fetch.
+      init?.signal?.addEventListener('abort', () => { stage.aborted++ }, { once: true })
+      return new Promise<Response>(() => {})
+    }) as typeof fetch
+    return stage
+  }
+
+  // Deadline tests run with zero pacing via `bun run test:server`. In these
+  // tests only the selected phase stalls, not an earlier politeness slot.
+  test('cuts off cold endpoint lookup with a 504, not a false 404', async () => {
+    const stage = pauseStage((url) => url.includes('/paper/batch'))
+    await expect(findConnection(A, B, { db: database, maxExecutionMs: 100 }))
+      .rejects.toMatchObject({ code: 'CONNECT_TIMEOUT', status: 504 })
+    expect(stage).toEqual({ calls: 1, aborted: 1 })
+  })
+
+  test('uses cached citation evidence when endpoint lookup runs out of time', async () => {
+    database.run('insert into papers (id, title, arxiv_id) values (?,?,?), (?,?,?)', [A, 'A', '2406.09246', B, 'B', '2307.15818'])
+    database.run('insert into citations (citing_paper_id, cited_paper_id) values (?,?)', [A, B])
+    pauseStage((url) => url.includes('/paper/batch'))
+    const result = await findConnection('2406.09246', '2307.15818', { db: database, maxExecutionMs: 100 })
+    expect(result.best?.hops[0]).toMatchObject({ from: A, to: B })
+    expect(result.stats).toMatchObject({ truncated: true, deadlineExceeded: true, upstreamUnavailable: false })
+  })
+
+  test('includes OpenAlex identifier resolution in the same deadline', async () => {
+    const stage = pauseStage((url) => url.includes('/works/W'))
+    await expect(findConnection('W123456', B, { db: database, maxExecutionMs: 100 }))
+      .rejects.toMatchObject({ code: 'CONNECT_TIMEOUT', status: 504 })
+    expect(stage).toEqual({ calls: 1, aborted: 1 })
+    expect(world.calls).toEqual([])
+  })
+
+  test('keeps fresh endpoint references when the optional citing list stalls', async () => {
+    world.papers.set(A, paper(A, { references: [paper(B)] }))
+    world.papers.set(B, paper(B))
+    const stage = pauseStage((url) => url.includes('/citations'))
+    const result = await findConnection(A, B, { db: database, maxExecutionMs: 100 })
+    expect(result.best?.kind).toBe('direct')
+    expect(result.stats).toMatchObject({ truncated: true, deadlineExceeded: true })
+    expect(stage).toEqual({ calls: 1, aborted: 1 })
+  })
+
+  test('preserves expansion references even when an optional citing list stalls', async () => {
+    world.papers.set(A, paper(A, { references: [paper(M)] }))
+    world.papers.set(M, paper(M, { references: [paper(B)] }))
+    world.papers.set(B, paper(B))
+    const stage = pauseStage((url) => url.includes(`/paper/${M}/citations`))
+    const result = await findConnection(A, B, { db: database, maxExecutionMs: 100 })
+    expect(result.best?.nodeIds).toEqual([A, M, B])
+    expect(result.stats).toMatchObject({ source: 'live', truncated: true, deadlineExceeded: true })
+    expect(stage).toEqual({ calls: 1, aborted: 1 })
+  })
+
+  test('labels no-path as incomplete when the embedding request hits the deadline', async () => {
+    database.run('delete from paper_embeddings')
+    world.papers.set(A, paper(A))
+    world.papers.set(B, paper(B))
+    const stage = pauseStage((url) => url.includes('embedding.specter_v2'))
+    const result = await findConnection(A, B, { db: database, live: false, maxExecutionMs: 100 })
+    expect(result.best).toBeNull()
+    expect(result.stats).toMatchObject({ truncated: true, deadlineExceeded: true })
+    expect(stage).toEqual({ calls: 1, aborted: 1 })
+  })
+
+  test('does not retry 429 after the query deadline expires during backoff', async () => {
+    restore = mockS2(world)
+    let calls = 0
+    globalThis.fetch = (async () => { calls++; return new Response('{}', { status: 429 }) }) as unknown as typeof fetch
+    await expect(findConnection(A, B, { db: database, maxExecutionMs: 100, live: false }))
+      .rejects.toMatchObject({ code: 'CONNECT_TIMEOUT', status: 504 })
+    expect(calls).toBe(1)
   })
 
   test('writes what it learned back into SQLite', async () => {

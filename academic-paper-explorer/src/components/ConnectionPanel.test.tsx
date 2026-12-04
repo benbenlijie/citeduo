@@ -222,10 +222,10 @@ describe('ConnectionPanel results', () => {
     expect(screen.getByText('共同祖先')).toBeInTheDocument()
   })
 
-  it('reports the answer came from the local cache', () => {
+  it('reports when the search did not expand online', () => {
     useUiStore.setState({ connection: connection() })
     render(<ConnectionPanel />)
-    expect(screen.getByText(/来自本地缓存/)).toBeInTheDocument()
+    expect(screen.getByText(/未进行联网扩展/)).toBeInTheDocument()
   })
 
   it('mentions a live crawl when the server had to go online', () => {
@@ -257,24 +257,31 @@ describe('ConnectionPanel results', () => {
       }),
     })
     render(<ConnectionPanel />)
-    expect(screen.getByText('没有找到引用链路、共同引用或语义关联。')).toBeInTheDocument()
+    expect(screen.getByText('在本次搜索范围内未找到引用链路、共同引用或语义关联。')).toBeInTheDocument()
     expect(screen.getByText('共同被 1 篇文献引用')).toBeInTheDocument()
     expect(screen.getByText('语义相似度 0.610')).toBeInTheDocument()
     expect(screen.getByText('共同作者：李四')).toBeInTheDocument()
   })
 
-  it('warns that a cache-only answer is incomplete', () => {
+  it('warns when some upstream data was unavailable', () => {
     const c = connection()
     useUiStore.setState({ connection: { ...c, stats: { ...c.stats, upstreamUnavailable: true } } })
     render(<ConnectionPanel />)
-    expect(screen.getByText('上游不可用')).toBeInTheDocument()
+    expect(screen.getByText('部分上游数据不可用')).toBeInTheDocument()
   })
 
   it('explains a miss caused by an unreachable upstream', () => {
     const c = connection({ found: false, best: null })
     useUiStore.setState({ connection: { ...c, stats: { ...c.stats, upstreamUnavailable: true } } })
     render(<ConnectionPanel />)
-    expect(screen.getByText(/本次结论只基于本地缓存/)).toBeInTheDocument()
+    expect(screen.getByText(/未能获取部分上游数据/)).toBeInTheDocument()
+  })
+
+  it('shows the time limit alongside a found path', () => {
+    const c = connection()
+    useUiStore.setState({ connection: { ...c, stats: { ...c.stats, truncated: true, deadlineExceeded: true } } })
+    render(<ConnectionPanel />)
+    expect(screen.getByRole('status')).toHaveTextContent('搜索达到时间上限，结果可能不完整。')
   })
 
   it('tells the user a live search is in progress', () => {
@@ -293,13 +300,24 @@ describe('ConnectionPanel results', () => {
 })
 
 describe('ConnectionPanel upstream toggle', () => {
-  it('defaults to the server setting and passes it to the query', async () => {
+  it('keeps the backend-default lookup key stable after configuration loads', async () => {
+    let resolveConfig!: (value: { connectLocalOnly: boolean }) => void
+    configMock.getConfig.mockReturnValue(new Promise((resolve) => { resolveConfig = resolve }))
+    useUiStore.setState({ connectionRequest: { fromId: 'A', toId: 'B' } })
+    render(<ConnectionPanel />)
+    expect(hookMock.args).toEqual(['A', 'B', true, undefined])
+    resolveConfig({ connectLocalOnly: true })
+    expect(await screen.findByText(/本实例已关闭联网扩展/)).toBeInTheDocument()
+    expect(hookMock.args).toEqual(['A', 'B', true, undefined])
+  })
+
+  it('displays the server setting without sending an explicit override', async () => {
     configMock.getConfig.mockResolvedValue({ connectLocalOnly: false })
     useUiStore.setState({ connectionRequest: { fromId: 'A', toId: 'B' } })
     render(<ConnectionPanel />)
     const box = await screen.findByRole('checkbox', { name: /允许联网扩展/ })
     expect(box).toBeChecked()
-    await waitFor(() => expect(hookMock.args[3]).toBe(true))
+    expect(hookMock.args[3]).toBeUndefined()
   })
 
   it('starts unchecked and can be turned off, which reaches the query', async () => {
@@ -317,6 +335,6 @@ describe('ConnectionPanel upstream toggle', () => {
     render(<ConnectionPanel />)
     expect(await screen.findByText(/本实例已关闭联网扩展/)).toBeInTheDocument()
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
-    expect(hookMock.args[3]).toBe(false)
+    expect(hookMock.args[3]).toBeUndefined()
   })
 })

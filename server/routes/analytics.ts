@@ -1,5 +1,9 @@
 import { json, readJson } from '../errors'
-import { recordClientEvent, recordPageView } from '../analytics'
+import { CLIENT_CONVERSION_EVENTS, recordClientEvent, recordPageView } from '../analytics'
+import { analyticsOptedOut, recordGrowthEvent } from '../growth-analytics'
+
+const NO_STORE = { 'Cache-Control': 'no-store' }
+const accepted = () => new Response(null, { status: 204, headers: NO_STORE })
 
 /**
  * `POST /api/analytics/pageview` — the SPA calls this on every client-side
@@ -8,9 +12,12 @@ import { recordClientEvent, recordPageView } from '../analytics'
  * `recordPageView`.
  */
 export async function analyticsPageViewRoute(req: Request): Promise<Response> {
-  const body = await readJson<{ path?: unknown; referrer?: unknown }>(req)
+  if (analyticsOptedOut(req)) return accepted()
+  const body = await readJson<{ path?: unknown; referrer?: unknown; growth?: unknown }>(req)
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return json({ error: { code: 'VALIDATION_FAILED' } }, 400)
   recordPageView(req, body)
-  return new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store' } })
+  if (body.growth) recordGrowthEvent(req, 'page_view', body.growth, undefined)
+  return accepted()
 }
 
 /**
@@ -20,16 +27,20 @@ export async function analyticsPageViewRoute(req: Request): Promise<Response> {
  * Rejects unknown event names with 400 and never stores search terms or tokens.
  */
 export async function analyticsEventRoute(req: Request): Promise<Response> {
+  if (analyticsOptedOut(req)) return accepted()
   const body = await readJson<{
     event?: unknown
     path?: unknown
     referrer?: unknown
     paperId?: unknown
-    meta?: unknown
+    meta?: { kind?: unknown }
+    growth?: unknown
+    growthDetail?: unknown
   }>(req)
-  const ok = recordClientEvent(req, body)
-  if (!ok) {
+  if (!body || !(CLIENT_CONVERSION_EVENTS as readonly unknown[]).includes(body.event)) {
     return json({ error: { code: 'VALIDATION_FAILED', message: 'unsupported analytics event' } }, 400)
   }
-  return new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store' } })
+  recordClientEvent(req, body)
+  if (body.growth) recordGrowthEvent(req, body.event, body.growth, body.growthDetail ?? body.meta?.kind)
+  return accepted()
 }

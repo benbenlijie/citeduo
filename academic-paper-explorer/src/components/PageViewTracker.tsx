@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { useLocation } from 'react-router-dom'
 import { apiUrl } from '../lib/apiBase'
+import { analyticsAllowed, workspaceGrowthContext } from '../lib/growthBrowser'
 
 // The server sees one HTML request per hard navigation, but the app is a SPA:
 // moving from the graph to the reader is a client-side route change. Report
@@ -14,6 +15,7 @@ export function PageViewTracker() {
   const first = useRef(true)
 
   useEffect(() => {
+    if (!analyticsAllowed()) return
     const path = window.location.pathname + window.location.search
     const now = Date.now()
     if (path === lastPath && now - lastAt < 1500) return
@@ -26,9 +28,10 @@ export function PageViewTracker() {
     void fetch(apiUrl('/analytics/pageview'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ path, referrer }),
+      body: JSON.stringify({ path, referrer, growth: workspaceGrowthContext() }),
       credentials: 'same-origin',
       keepalive: true,
+      referrerPolicy: 'no-referrer',
     }).catch(() => {
       // Analytics must never get in the way of the app.
     })

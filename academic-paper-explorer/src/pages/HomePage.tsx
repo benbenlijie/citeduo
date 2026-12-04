@@ -1,4 +1,8 @@
 import React from 'react'
+import { BookOpen } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { readerPaperPath } from '../lib/readerEvidence'
+import { EVIDENCE_EXAMPLES } from '../lib/readerEvidenceExamples'
 import SearchBar from '../components/SearchBar'
 import PaperList from '../components/PaperList'
 import NetworkGraph from '../components/NetworkGraph'
@@ -30,6 +34,7 @@ const HomePage: React.FC = () => {
     connectPair,
     submittedQuery,
   } = useUiStore()
+  const entryPlacement = React.useRef(new URLSearchParams(window.location.search).get('src') ?? undefined)
   useUrlSync()
   const { data: networkData } = usePaperNetwork(selectedPaper, graphDepth ?? undefined, graphMaxNodes ?? undefined)
   const [icpBeianNumber, setIcpBeianNumber] = React.useState<string | null>(null)
@@ -45,8 +50,7 @@ const HomePage: React.FC = () => {
   }, [])
 
   React.useEffect(() => {
-    const src = new URLSearchParams(window.location.search).get('src') ?? undefined
-    recordDemoStartOnce(src)
+    recordDemoStartOnce(entryPlacement.current)
   }, [])
 
   React.useEffect(() => {
@@ -256,6 +260,21 @@ const HomePage: React.FC = () => {
       {/* 搜索栏 */}
       <div className="border-b border-gray-700 bg-gray-800 px-3 py-2 lg:px-6 lg:py-3">
         <SearchBar />
+        {!submittedQuery && (
+          <nav aria-label="论文阅读试读" className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span className="inline-flex items-center gap-1.5 pr-1 text-xs font-semibold text-cyan-300"><BookOpen size={15} aria-hidden="true" />读论文 · 证据速览</span>
+            {EVIDENCE_EXAMPLES.map((example) => (
+              <Link
+                key={example.version}
+                to={readerPaperPath(example.version)}
+                title={example.title}
+                className="inline-flex min-h-11 items-center rounded-md border border-gray-700 px-2.5 text-xs font-medium text-gray-200 hover:border-cyan-500/50 hover:text-cyan-300"
+              >
+                {example.title.split(':', 1)[0]}
+              </Link>
+            ))}
+          </nav>
+        )}
       </div>
 
       {/* 主要内容区域：左右面板宽度可拖拽调整 */}

@@ -51,7 +51,7 @@ export function getPaper(
       `select id, title, abstract, publication_year, citation_count, authors_text, venue, url,
               fields_of_study, raw
          from papers
-        where id = ? or semantic_scholar_id = ? or doi = ? or openalex_id = ? or arxiv_id = ?
+        where id = ? or semantic_scholar_id = ? or doi = ? collate nocase or openalex_id = ? or arxiv_id = ?
         limit 1`,
     )
     .get(id, id, id, id, id) as Record<string, unknown> | null

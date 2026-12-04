@@ -62,7 +62,7 @@ export const CATEGORY_COPY: Record<ArticleCategory, Record<SiteLocale, CategoryC
         {
           heading: 'Compare by workflow, not feature count',
           paragraphs: [
-            'Cloud collection tools are strong when you want saved libraries and new-paper alerts. Hosted corpus tools are strong when you need to filter large citation tables quickly. Local-first tools are stronger when data ownership, unlimited graph building, or offline work matters.',
+            'Cloud collection tools are strong when you want saved libraries and new-paper alerts. Hosted corpus tools are strong when you need to filter large citation tables quickly. Self-hosted tools are useful when you want to manage your own instance and server data; live graph builds may still need upstream services.',
             'For the specific question “how are these two papers connected?”, compare the tools on path evidence, alternatives, explanation quality, and whether the result is reproducible on your own machine.',
           ],
         },
@@ -80,7 +80,7 @@ export const CATEGORY_COPY: Record<ArticleCategory, Record<SiteLocale, CategoryC
         {
           heading: '按工作流比较，而不是按功能数量比较',
           paragraphs: [
-            '需要长期保存文献集合并接收新论文提醒时，云端收藏型工具更顺手；需要快速筛选大规模引文表时，托管式语料工具更高效；重视数据归属、无限建图或离线使用时，本地优先工具更合适。',
+            '需要长期保存文献集合并接收新论文提醒时，云端收藏型工具更顺手；需要快速筛选大规模引文表时，托管式语料工具更高效；想自行管理实例和服务端数据时，可以选自托管工具；在线建图仍可能依赖上游服务。',
             '如果问题具体到“这两篇论文怎么连上”，就比较路径证据、备选路线、解释质量和能否在自己的机器上复现，而不是只看宣传页上的功能数量。',
           ],
         },
@@ -100,7 +100,7 @@ export const CATEGORY_COPY: Record<ArticleCategory, Record<SiteLocale, CategoryC
         {
           heading: 'Operate from verifiable facts',
           paragraphs: [
-            'CiteDuo runs as one Bun process with one SQLite database. Docker is convenient, but the source path is equally supported. Upstream API keys are optional and mainly improve rate limits.',
+            'CiteDuo runs as one Bun process with a server-side SQLite database, either in Docker or from source. Startup does not need upstream keys; live requests depend on the providers’ access rules and quotas.',
             'Public deployments should set an access token or a demo budget, enable proxy-header trust only behind a proxy you control, and choose PAPER_CONTENT_MODE deliberately because arXiv full-text redistribution has policy boundaries.',
           ],
         },
@@ -118,7 +118,7 @@ export const CATEGORY_COPY: Record<ArticleCategory, Record<SiteLocale, CategoryC
         {
           heading: '从可核实的部署事实出发',
           paragraphs: [
-            'CiteDuo 以单个 Bun 进程和单个 SQLite 数据库运行。Docker 更方便，但源码方式同样受支持；上游 API Key 是可选项，主要用于改善限流。',
+            'CiteDuo 可通过 Docker 或源码运行，由单个 Bun 进程和服务端 SQLite 数据库组成。启动不需要上游 API Key；在线请求仍受上游访问规则和配额约束。',
             '公开部署应设置访问口令或 Demo 预算，只在自己控制的反向代理后面信任转发头，并谨慎选择 PAPER_CONTENT_MODE，因为 arXiv 全文分发有明确的条款边界。',
           ],
         },

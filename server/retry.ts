@@ -1,25 +1,28 @@
+import { abortableDelay } from './abort'
+
 interface RetryOpts {
   retries: number
   baseDelayMs: number
   retryOn?: (err: unknown) => boolean
+  signal?: AbortSignal
 }
 
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
-
 export async function withRetry<T>(fn: () => Promise<T>, opts: RetryOpts): Promise<T> {
-  const { retries, baseDelayMs, retryOn = defaultRetryOn } = opts
+  const { retries, baseDelayMs, retryOn = defaultRetryOn, signal } = opts
   let last: unknown
   for (let attempt = 0; attempt <= retries; attempt++) {
+    signal?.throwIfAborted()
     try {
       return await fn()
     } catch (e) {
+      signal?.throwIfAborted()
       last = e
       if (attempt === retries || !retryOn(e)) throw e
       // Jitter, because callers hitting the same upstream limit tend to retry in
       // lockstep and keep colliding. It also keeps the sleep near the base delay
       // rather than a clean multiple of it: 3 retries at a 1200 ms base meant
       // 8.4 s of sleeping on an interactive request.
-      await sleep(baseDelayMs * 2 ** attempt + Math.random() * baseDelayMs)
+      await abortableDelay(baseDelayMs * 2 ** attempt + Math.random() * baseDelayMs, signal)
     }
   }
   throw last

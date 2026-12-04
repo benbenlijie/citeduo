@@ -1,5 +1,7 @@
 import React, { useState } from 'react'
-import { FileText, ExternalLink, Calendar, Quote, Users, Loader2, AlertCircle, GitCompare, Star, Link2 } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { readerPaperPath } from '../lib/readerEvidence'
+import { FileText, ExternalLink, Calendar, Quote, Users, Loader2, AlertCircle, GitCompare, Star, Link2, BookOpen } from 'lucide-react'
 import { useUiStore } from '../store/useUiStore'
 import { useReadingStore } from '../store/useReadingStore'
 import { useLibraryStore } from '../store/useLibraryStore'
@@ -322,17 +324,27 @@ const PaperList: React.FC = () => {
                   <span>{paper.citation_count} 引用</span>
                 </div>
                 
-                {paper.url && (
+                {paper.arxiv_id ? (
+                  <Link
+                    to={readerPaperPath(paper.arxiv_id, paperKey(paper))}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={(e) => e.stopPropagation()}
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-cyan-500/30 px-2.5 font-medium text-cyan-300 hover:bg-gray-800"
+                  >
+                    <BookOpen size={14} aria-hidden="true" /> 阅读论文
+                  </Link>
+                ) : paper.url ? (
                   <a
                     href={paper.url}
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={(e) => e.stopPropagation()}
-                    className="flex items-center text-blue-400 hover:text-blue-300"
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-md px-2.5 font-medium text-blue-400 hover:text-blue-300"
                   >
-                    <ExternalLink className="w-3 h-3" />
+                    <ExternalLink size={13} aria-hidden="true" /> 查看原文
                   </a>
-                )}
+                ) : null}
               </div>
               
               {/* 阅读状态 */}

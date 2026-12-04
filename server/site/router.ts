@@ -1,12 +1,14 @@
 import { articlePath, SITE_ARTICLES } from './content/articles'
 import { categoryPath } from './content/categories'
 import { SITE_FACTS, type SiteLocale } from './facts'
+import { FINDER_UPDATED_AT, finderPath } from './finder-copy'
 import {
   absoluteSiteUrl,
   escapeHtml,
   renderAboutPage,
   renderArticlePage,
   renderCategoryPage,
+  renderFinderPage,
   renderLandingPage,
   renderNotFoundPage,
 } from './render'
@@ -63,6 +65,12 @@ export function listSitemapEntries(locale: SiteLocale): SitemapEntry[] {
       zhUrl,
     })
   }
+  entries.push({
+    loc: absoluteSiteUrl(finderPath(locale)),
+    lastmod: FINDER_UPDATED_AT,
+    enUrl: absoluteSiteUrl(finderPath('en')),
+    zhUrl: absoluteSiteUrl(finderPath('zh')),
+  })
   return entries
 }
 
@@ -240,6 +248,8 @@ export function isPublicSitePath(pathname: string): boolean {
     pathname === '/guides' ||
     pathname.startsWith('/compare/') ||
     pathname === '/compare' ||
+    pathname === '/tools' ||
+    pathname.startsWith('/tools/') ||
     pathname.startsWith('/docs/') ||
     pathname === '/docs' ||
     pathname === '/about' ||
@@ -348,6 +358,12 @@ export async function handlePublicSiteRequest(req: Request, url: URL): Promise<R
   }
   if (p === '/zh/') {
     return headOnly(htmlResponse(renderLandingPage('zh'), 200))
+  }
+
+  for (const locale of ['en', 'zh'] as const) {
+    const path = finderPath(locale)
+    if (p === path) return headOnly(htmlResponse(renderFinderPage(locale), 200))
+    if (p === path.slice(0, -1)) return headOnly(redirectPermanent(path, url.search))
   }
 
   if (p === '/about') return headOnly(htmlResponse(renderAboutPage('en'), 200))

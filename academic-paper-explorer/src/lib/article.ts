@@ -84,8 +84,14 @@ function absolutizeUrls(doc: Document): void {
  * rewrite relative asset paths to absolute arXiv URLs so figures (and the
  * stylesheet) load no matter what the embedding page's CSP says about `<base>`.
  */
-export function sanitizeArticleHtml(html: string): string {
+export function sanitizeArticleHtml(html: string, { hidePublisherChrome = false } = {}): string {
   const doc = new DOMParser().parseFromString(html, 'text/html')
+  // The pinned evidence reader provides its own paper navigation. Strip only
+  // known arXiv site chrome before first paint, not captions, authors, or sections.
+  if (hidePublisherChrome) {
+    doc.querySelectorAll('body > :is(#announcement-banner, .arxiv-html-header, .ltx_page_navbar, .arxiv-html-footer, .ds-site-footer, #fixed-buttons-container), .ltx_page_main > #infobox')
+      .forEach((el) => el.remove())
+  }
 
   // LaTeXML renders SVG figures as <object type="image/svg+xml" data=...>; turn
   // those into <img> so they survive the sanitizer, then drop any other object.

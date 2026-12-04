@@ -30,9 +30,10 @@ import {
 } from './auth'
 import { createApiPipeline } from './api-pipeline'
 import { aiLoginPage, aiLoginRoute } from './ai-login'
-import { attachVisitorCookie, captureApiEvent, ensureVisitorIdentity, isTrackablePath, recordCapturedEvent } from './analytics'
+import { attachVisitorCookie, captureApiEvent, ensureVisitorIdentity, hasVisitorIdentity, isTrackablePath, recordCapturedEvent } from './analytics'
 import { demoQuotaEnabled, demoQuotaResponse, registerDemoRequest } from './demo-quota'
 import { demoQuotaResetRoute, demoQuotaRoute, demoQuotaTestEmailRoute } from './routes/demo'
+import { analyticsOptedOut } from './growth-analytics'
 import { analyticsEventRoute, analyticsPageViewRoute } from './routes/analytics'
 import { usageRoute } from './routes/usage'
 import { renderStatsPage } from './stats-page'
@@ -295,7 +296,7 @@ const handleApi = createApiPipeline({
     // analytics must never fail the user's request.
     let captured: Awaited<ReturnType<typeof captureApiEvent>> = null
     try {
-      captured = await captureApiEvent(req)
+      if (config.analytics.enabled && !analyticsOptedOut(req)) captured = await captureApiEvent(req)
     } catch {
       captured = null
     }
@@ -385,11 +386,14 @@ server = Bun.serve({
       // Internal retrieval calls carry the internal token, not a public cookie;
       // they should not burn the demo budget while an admin uses the assistant.
       const publicSite = isPublicSitePath(p)
-      const quotaCounted = tracked && !publicSite && !p.startsWith('/api/paper/session/') && !p.startsWith('/api/analytics/')
-      // Public marketing pages, sitemaps, robots.txt, and llms*.txt must stay
-      // cacheable and cookie-free for CDNs and crawlers; first-party conversion
-      // beacons still receive a visitor cookie on POST /api/analytics/event.
-      const wantIdentity = (tracked && !publicSite && config.analytics.enabled) || (quotaCounted && demoQuotaEnabled())
+      const analyticsBeacon = p.startsWith('/api/analytics/')
+      const quotaCounted = tracked && !publicSite && !p.startsWith('/api/paper/session/') && !analyticsBeacon
+      // Marketing responses stay cookie-free. A root beacon may not receive a
+      // /papers/ cookie; do not overwrite it. Growth uses its short tab session
+      // regardless; only callers with an existing cookie also log legacy usage.
+      const usageIdentity = tracked && !publicSite && config.analytics.enabled && !analyticsOptedOut(req) &&
+        (!analyticsBeacon || hasVisitorIdentity(req))
+      const wantIdentity = usageIdentity || (quotaCounted && demoQuotaEnabled())
       const identity = wantIdentity ? ensureVisitorIdentity(req, { secure }) : null
 
       if (quotaCounted && demoQuotaEnabled() && !adminBypass) {

@@ -1,50 +1,48 @@
 # CiteDuo · 学术论文关系网络探索器
 
-**搜索论文、展开引用网络，并查清任意两篇论文之间到底是怎么连上的。**
+**搜索论文、展开引用网络，查看两篇论文的关联有哪些证据。**
 
 [![CI](https://github.com/benbenlijie/citeduo/actions/workflows/ci.yml/badge.svg)](https://github.com/benbenlijie/citeduo/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Bun](https://img.shields.io/badge/Bun-1.3%2B-black?logo=bun)](https://bun.sh)
 [![React](https://img.shields.io/badge/React-18-61dafb?logo=react)](https://react.dev)
 
-**[打开 CiteDuo →](https://citeduo.com/)** · [进入论文工作台](https://citeduo.com/papers/) · [English](README.md) · [架构说明](ARCHITECTURE.md)
+**[查两篇论文 →](https://citeduo.com/papers/?utm_campaign=citeduo_readme)** · [看双论文实测案例](https://citeduo.com/zh/guides/verified-two-paper-citation-cases?utm_campaign=citeduo_readme) · [自托管部署](https://citeduo.com/zh/docs/self-hosting-citeduo?utm_campaign=citeduo_readme) · [English](README.md) · [架构说明](ARCHITECTURE.md)
 
-正式站点已经上线：[citeduo.com](https://citeduo.com/)。交互式论文工作台位于 [`/papers/`](https://citeduo.com/papers/)，公开实例有每日访客/请求预算；超出后返回 `429`，避免突发流量带来上游 API 或 LLM 账单。想无限使用并完全掌握数据，请本地部署。
-
-旧 Demo 地址 [`watchdeep.net/papers/`](https://watchdeep.net/papers/) 在迁移窗口内继续保留，暂未切换 301，因此历史深链仍然可用。
+公开工作台设有每日访客和请求上限。自托管可以自行管理实例和服务端数据；在线查询仍受上游服务的访问规则和限流约束。
 
 ![聚类图例：悬停预览主题，点击固定](docs/images/graph-demo.gif)
 
-自托管、本地优先：一个 Bun 进程、一个 SQLite 文件，不需要账号，不依赖云端。
+自托管、本地优先：一个 Bun 进程和一个服务端 SQLite 数据库，无需 CiteDuo 账号。个人阅读数据留在浏览器中。
 
 ---
 
 ## 为什么还要再造一个论文探索器？
 
-大多数引文图谱工具展示的是**单篇**论文的邻域，回答的是"这篇论文周围有什么"；但当你手上已经有两篇论文时，真正想问的是另一个问题：**"这两篇到底什么关系？"**
+许多引文图谱工具从**单篇**论文的邻域开始，回答的是"这篇论文周围有什么"；但当你手上已经有两篇论文时，真正想问的是另一个问题：**"这两篇到底什么关系？"**
 
 这个项目围绕第二个问题构建，并且强调数据归你自己。
 
-| | 常见的引文图谱工具 | CiteDuo |
-| --- | --- | --- |
-| 邻域网络图 | ✅ | ✅ |
-| "这两篇是怎么连上的？" | ❌ | ✅ 给出逐跳解释的路径，并列出备选 |
-| 跑在自己的机器上 | ❌ | ✅ 单个 Bun 进程 + SQLite 文件 |
-| 应用内阅读并翻译 | ❌ | ✅ arXiv HTML 阅读器，双语对照 |
-| 基于论文正文回答的 AI | ❌ | ✅ 随问题附上论文正文，据此作答 |
-| 笔记 / 收藏 / 集合 | 有限 | ✅ 本地保存、可导出 |
+| 能力 | CiteDuo |
+| --- | --- |
+| 邻域网络图 | 可交互的 2D 或 3D 引文图谱 |
+| 双论文关联分析 | 路径排序与逐跳证据；找到时显示备选路径 |
+| 自托管 | 单个 Bun 进程 + 服务端 SQLite |
+| 应用内阅读与翻译 | arXiv 阅读器，可选双语对照 |
+| AI 阅读助手 | 可选；有论文正文时可作为回答上下文 |
+| 笔记、收藏、集合 | 保存在浏览器 `localStorage` |
 
 ## 两篇论文之间的关系
 
-任选两篇论文，服务端会找出连接它们的链路，并用自然语言解释每一跳。
+选择两篇论文后，CiteDuo 会尝试寻找路径；找到时会解释每一跳。先看[如何判断两篇论文是否相关](https://citeduo.com/zh/guides/how-to-check-if-two-papers-are-related?utm_campaign=citeduo_readme)，或了解[引用链、文献耦合与共被引的区别](https://citeduo.com/zh/guides/citation-path-vs-bibliographic-coupling-vs-co-citation?utm_campaign=citeduo_readme)。
 
 ![双论文关联分析](docs/images/two-paper-connection.png)
 
-- **给结论，而不只是给图。** "两篇论文同时被 *Uni-AdaFocus* 引用，因此常被并列讨论"——这才是重点。
+- **给证据，而不只是给图。** 如果一篇后来的论文同时引用这两篇，就是共被引，并不表示它们互相引用。
 - **路径按证据强度排序**：直接引用（1.0）› 被引（0.95）› 文献耦合（0.8）› 相关作品（0.6）› 向量相似（0.45）。单跳结论直接按边类型命名，多跳则归类为共被引、文献耦合或引用链。
-- **同时给出备选路径**，便于区分"稳固的联系"与"偶然的巧合"。
+- **找到备选路径时一并展示**，便于比较不同路径的证据。
 - **附带信号**：共同参考文献、共同引用者、向量相似度、共同领域、共同作者。
-- **四层策略，由廉到贵**：先尽力抓取两个端点 → 走本地已存关系 → 有预算的实时雪球抓取 → 最后才用向量语义搭桥。需要秒回或离线时，可以只要本地结果。
+- **四层策略，由廉到贵**：先尽力抓取两个端点 → 走本地已存关系 → 有预算的实时雪球抓取 → 最后才用向量语义搭桥。仅本地模式跳过在线路径扩展，但仍可能尝试向上游查询两篇端点论文。
 
 ## 功能
 
@@ -70,7 +68,7 @@
 
 - **应用内阅读** arXiv HTML 正文，带章节大纲；没有 HTML 版的论文回退到 abs/PDF。阅读器在新标签页打开；没有应用内历史可退时，“返回”会回到论文列表。
 - **沉浸式双语翻译**：逐段对照、可折叠，支持任意 OpenAI 兼容 provider，也可完全在浏览器内用内置 Translator API 执行。
-- **AI 阅读助手**：由本地 [`opencode`](https://opencode.ai) agent 驱动。每次提问都会把当前论文的正文作为明确标记的上下文一并提供，检索工具（`paper_search` / `paper_section`）只用于补齐缺口；工具活动会流式显示（“正在检索…”“读取第 N 节”），因此答案依据正文而非模型记忆。
+- **可选 AI 阅读助手**：由 [`opencode`](https://opencode.ai) 和已配置的模型服务驱动。正文可用时会作为上下文一并提供，也可显示检索工具（`paper_search` / `paper_section`）的活动。请用论文原文核验回答。
 - **阅读队列与进度**：待读 / 在读 / 已读，阅读器记录滚动进度。
 - **高亮与批注**：四种颜色，本地保存。
 
@@ -80,21 +78,23 @@
 
 ### 保存与分享
 
-- **笔记、收藏、集合、保存的搜索**，全部存在本地。
-- **导出**：当前视图导出为 PNG，或 JSON / BibTeX / CSV，也可导出完整抓取网络为 JSON。
+- **笔记、收藏、集合、已保存的搜索、高亮和阅读进度**保存在当前浏览器的 `localStorage`，按站点来源（协议、域名、端口）隔离，不在服务端 SQLite 数据库中。更换站点来源或浏览器不会自动迁移这些数据。
+- **图谱导出**：当前视图导出为 PNG，或导出为 JSON / BibTeX / CSV；也能把完整抓取网络导出为 JSON。这些文件不是浏览器个人阅读数据的备份。
 - **可分享的深链**：当前论文、过滤条件、编码方式、视图模式、对比的那一篇都会写进地址栏；其中 `?from=<id>&to=<id>` 会在对方打开时自动重跑这次关联分析。只带 `?paper=<id>` 的裸链接会使用常规的 2 跳 / 100 节点图，而不会把缺失的元数据误判为老论文而缩小范围。
 - **可选的访问口令**，或者公开 demo 的每日访客/请求预算：把服务放到公网时用来加一道门。
 
 ## 快速开始
 
-机器上只有 Docker？一条命令，不用注册、不用配置文件：
+装好 Docker 后即可启动，无需 CiteDuo 账号、上游 API Key 或大模型服务：
 
 ```bash
-docker run -d --name citeduo -p 8787:8787 -v citeduo-data:/data ghcr.io/benbenlijie/citeduo:latest
+docker run -d --name citeduo -p 127.0.0.1:8787:8787 -v citeduo-data:/data ghcr.io/benbenlijie/citeduo:latest
 # → http://127.0.0.1:8787
 ```
 
-或者用 compose（它会为单人实例设置 `PAPER_CONTENT_MODE=full`）：`docker compose up --build`。
+这条命令把 8787 端口发布到主机回环地址，服务端数据库 `/data/app.db` 保存在 `citeduo-data` 卷中。镜像默认设置 `PAPER_CONTENT_MODE=off`：服务端只提供摘要与 arXiv 链接，不提供全文。
+
+仓库的 `docker compose up --build` 则会把 8787 发布到所有接口，并开启全文。仅本机使用时，请把 Compose 端口发布限制在回环地址；共享部署应关闭全文，除非所用许可允许再分发。存储、上游 Key 和 AI 配置见 [Docker 自托管指南](https://citeduo.com/zh/docs/self-hosting-citeduo?utm_campaign=citeduo_readme)。
 
 ### 从源码跑
 
@@ -108,7 +108,7 @@ bun run build:web          # 构建前端
 bun run server             # http://127.0.0.1:8787
 ```
 
-这样就有一个可用的本地实例。搜索开箱可用；在 `server/.env` 里填一个免费的 `SEMANTIC_SCHOLAR_API_KEY` 会让上游调用舒服很多。
+服务无需上游 Key 即可启动。在线搜索和建图取决于 Semantic Scholar 与 OpenAlex 的可用性、访问规则及配额。按需在 `server/.env` 中设置 `SEMANTIC_SCHOLAR_API_KEY` 或 `OPENALEX_API_KEY`；有 Key 也仍受上游限流。
 
 前端开发（`/api` 会代理到 8787，支持热更新）：
 
@@ -130,7 +130,7 @@ flowchart LR
   S -.->|"agent 工具"| OC["opencode serve<br/>（可选）"]
 ```
 
-全部内容都在一个进程里：Bun 服务同时托管构建好的前端、JSON API 与 SQLite 数据库。上游响应会被持久化，所以图、关系边和论文正文会越用越快；只走本地关系时，关联分析完全不需要联网。
+Bun 进程托管前端和 JSON API，并用 SQLite 保存论文元数据、引文关系、图谱缓存等服务端数据。启用全文功能时也可缓存论文正文。在线功能可能发出外部请求；浏览器个人阅读数据与 SQLite 分开保存。
 
 ```
 citeduo/
@@ -146,12 +146,12 @@ citeduo/
 
 ## 配置
 
-环境变量位于 `server/.env`（由 `setup.sh` 从 `server/.env.example` 复制）。全部可选——默认配置可以在空数据库上离线运行。
+从源码部署时，`setup.sh` 会把 `server/.env.example` 复制为 `server/.env`；Docker 则通过容器环境变量传入设置。应用可用默认配置启动，但不代表在线功能可离线使用，也不会自动启用 AI 阅读助手。
 
 | 变量 | 默认 | 作用 |
 | --- | --- | --- |
-| `PORT` | `8787` | 监听端口（默认仅回环）。 |
-| `HOST` | `127.0.0.1` | 只有在你自己加了 TLS/反代时才改成 `0.0.0.0`。 |
+| `PORT` | `8787` | 服务端监听端口。 |
+| `HOST` | 源码 `127.0.0.1`；镜像 `0.0.0.0` | 服务端监听地址。Docker 在主机上的暴露范围另外由端口映射决定。 |
 | `ACCESS_TOKEN` | – | 设置后整个应用需要口令（`?token=…` 会种下 cookie）。公开 demo 留空。 |
 | `ADMIN_TOKEN` | – | 看板和管理接口的独立口令；公开 demo 必填。 |
 | `DEMO_PUBLIC` | `0` | `1` 开启公开 demo：要求 `ADMIN_TOKEN` 保护看板，并启用每日预算；不关闭应用功能。 |
@@ -164,14 +164,14 @@ citeduo/
 | `RATE_LIMIT_PER_MIN` | `120` | 每 IP 每分钟 `/api/*` 请求数；`0` 关闭。 |
 | `TRUST_PROXY` | 关闭 | 从 `X-Real-IP` / `X-Forwarded-For` 取客户端 IP——仅在你可控的反向代理之后开启。 |
 | `SEMANTIC_SCHOLAR_API_KEY` | – | 不配置则共享 S2 匿名限流。 |
-| `OPENALEX_API_KEY` | – | 避开 OpenAlex 匿名限流。 |
+| `OPENALEX_API_KEY` | – | 在线查询 OpenAlex 时，按其访问要求配置。 |
 | `S2_MIN_INTERVAL_MS` | `1000` | S2 调用最小间隔（有无 key 相同）。 |
-| `OPENALEX_MIN_INTERVAL_MS` | – | 同上，针对 OpenAlex。 |
+| `OPENALEX_MIN_INTERVAL_MS` | `200` | OpenAlex 调用最小间隔。 |
 | `CONNECT_MAX_EXPANSIONS` | `6` | 单次关联分析允许的实时 S2 批量抓取次数。 |
 | `CONNECT_MAX_MS` | `25000` | 单次关联分析的墙钟预算。 |
-| `CONNECT_LOCAL_ONLY` | 关闭 | `1` = 只用已存关系作答，不联网。 |
+| `CONNECT_LOCAL_ONLY` | 关闭 | `1` 跳过在线路径扩展，但仍可能尝试向上游查询端点。 |
 | `CRAWL_CITE_FETCH_LIMIT` | `6` | 每轮爬取为多少篇论文单独补充引用侧（1 RPS 下每次约 1s，6 篇约 6s）。 |
-| `PAPER_CONTENT_MODE` | `auto` | `full` / `off` / `auto`；`auto` 表示仅回环实例提供全文，其他情况只给摘要与 arXiv 链接。 |
+| `PAPER_CONTENT_MODE` | 源码 `auto`；镜像 `off` | `auto` 在回环地址开启服务端全文，其他情况服务端只给摘要和 arXiv 链接；仓库 Compose 设为 `full`。 |
 | `ARXIV_API_MIN_INTERVAL_MS` | `3000` | arXiv API 条款要求每 3 秒最多一个请求。 |
 | `ARXIV_CONTENT_MIN_INTERVAL_MS` | `1000` | 抓取 arXiv 论文页的最小间隔；按 `robots.txt` 字面执行可设为 `15000`。 |
 | `ARXIV_CONTENT_MAX_PER_HOUR` | `60` | 论文页抓取的每小时熔断上限。 |
@@ -179,9 +179,9 @@ citeduo/
 
 完整清单（含爬取、翻译等开关）见 [`server/.env.example`](server/.env.example)。
 
-**公开 demo** —— 留空 `ACCESS_TOKEN`，设置 `ADMIN_TOKEN`（看板和管理接口仍要它），再设置 `DEMO_DAILY_VISITOR_LIMIT` / `DEMO_DAILY_REQUEST_LIMIT`。计数覆盖 HTML 导航和 API 请求，不含静态资源；超过任一条后当天后续页面/API 返回 `429`，本地时间次日 00:00 自动恢复。`DEMO_BLOCK_ON_LIMIT=0` 可改成只报警不拦截。报警默认写 journal；配置 `DEMO_ALERT_WEBHOOK` + `DEMO_ALERT_FORMAT=generic|slack|discord|feishu` 可推送 webhook，配置 `DEMO_ALERT_EMAIL` + SMTP 可发邮件。`POST /api/admin/demo-quota/test-email` 可测试发信。`GET /api/admin/demo-quota` 查看状态，`POST /api/admin/demo-quota/reset` 紧急放行。所有功能仍然对匿名访客开放；`DEMO_PUBLIC=1` 只负责每日预算和看板口令。付费部署请在 provider 账号上设消费上限，并关注配额报警；如果想降低风险，再改成 `PAPER_CONTENT_MODE=off` + 浏览器翻译。
+**公开 demo** —— 留空 `ACCESS_TOKEN`，设置 `ADMIN_TOKEN`（看板和管理接口仍要它），再设置 `DEMO_DAILY_VISITOR_LIMIT` / `DEMO_DAILY_REQUEST_LIMIT`。计数覆盖 HTML 导航和 API 请求，不含静态资源；超过任一条后当天后续页面/API 返回 `429`，本地时间次日 00:00 自动恢复。`DEMO_BLOCK_ON_LIMIT=0` 可改成只报警不拦截。报警默认写 journal；配置 `DEMO_ALERT_WEBHOOK` + `DEMO_ALERT_FORMAT=generic|slack|discord|feishu` 可推送 webhook，配置 `DEMO_ALERT_EMAIL` + SMTP 可发邮件。`POST /api/admin/demo-quota/test-email` 可测试发信。`GET /api/admin/demo-quota` 查看状态，`POST /api/admin/demo-quota/reset` 紧急放行。可选 AI 助手仍受独立口令保护。付费部署请在 provider 账号上设消费上限，并关注配额报警；如果想降低风险，再改成 `PAPER_CONTENT_MODE=off` + 浏览器翻译。
 
-**阅读器与 arXiv 使用条款** —— 应用内阅读器可以显示论文全文，但 arXiv 条款只允许「为你个人使用或研究目的」存储和提供 e-print 内容（[tou.html](https://info.arxiv.org/help/api/tou.html)）。因此 `PAPER_CONTENT_MODE` 默认是 `auto`：仅回环实例解析为 `full`，其他情况解析为 `off`。`off` 时阅读器返回摘要、元数据与原文 arXiv 链接，并且不向磁盘写入任何缓存。当前线上 demo 按你的要求使用 `full`；这是需要自行承担 arXiv 条款风险的设置。更保守的部署应使用 `off`（arXiv 提供 HTML 时，浏览器仍会直接加载全文）；后续可以按论文检测许可，对开放许可的论文单独提供全文。
+**阅读器与 arXiv 使用条款** —— 应用内阅读器可以显示论文全文，但 arXiv 条款只允许「为你个人使用或研究目的」存储和提供 e-print 内容（[tou.html](https://info.arxiv.org/help/api/tou.html)）。从源码运行时，`PAPER_CONTENT_MODE` 默认是 `auto`：仅回环实例为 `full`，其余为 `off`。`off` 时服务端不抓取或缓存全文；如果 arXiv 提供 HTML，阅读器仍可直接从 arXiv 加载。共享部署应保持 `off`，除非所用许可允许再分发。
 
 **LLM / 翻译 provider**——按顺序降级；`kind: "browser"` 不需要 key，完全在访客浏览器里执行：
 
@@ -193,7 +193,7 @@ LLM_PROVIDERS=[{"name":"local","kind":"openai","baseUrl":"https://<host>/v1","ap
 
 ```env
 AI_ACCESS_TOKEN=一段足够长的随机串  # 必需；未设置时回退 ACCESS_TOKEN，两者都没有则 AI 返回 503
-# 首次打开 /ai-login（如 https://你的域名/ai-login）输入口令；口令只走 POST body，不写入网址或访问日志。
+# 首次打开 /ai-login（如 https://你的域名/ai-login）输入口令；表单通过 POST 请求体提交，不写入网址。
 OPENCODE_ENABLED=1            # 设为 0 关闭 AI 助手
 OPENCODE_BIN=opencode         # 本地 spawn、且不在 PATH 时用绝对路径
 OPENCODE_PORT=4096
@@ -205,7 +205,7 @@ PAPER_CONTENT_TTL_HOURS=168   # 论文正文缓存 TTL
 INTERNAL_TOKEN=               # 内部检索接口的共享口令；缺省时每次启动随机
 ```
 
-未配置 `AI_ACCESS_TOKEN`（且没有 `ACCESS_TOKEN`）、未配置 `openai` provider 或 opencode 不可用时，`/api/ai/*` 返回 `503`，翻译功能不受影响。带 token 的 API 调用也可以使用 `Authorization: Bearer <token>`。
+主镜像不包含 opencode。助手需要开启 `OPENCODE_ENABLED`，提供可用的本地或外部 opencode，在 `LLM_PROVIDERS` 中配置 `openai` 类型的模型（按模型服务要求提供凭据），并设置 `AI_ACCESS_TOKEN` 或作为回退的 `ACCESS_TOKEN`。连接外部 opencode 还需要双方一致的 `OPENCODE_SERVER_PASSWORD`。翻译独立于助手：配置 `browser` 类型的服务后，可在支持 Translator API 的浏览器中翻译，无需 opencode 或模型 API Key。带 token 的 API 调用也可用 `Authorization: Bearer <token>`。
 
 ## API
 
@@ -242,7 +242,7 @@ CI 在每次 push 与 PR 上跑的就是这些。提交信息约定与开发流�
 
 `bun run deploy` 会构建前端、把仓库同步到 `scripts/deploy.sh` 里配置的主机，然后重启服务并做健康检查。当前生产站使用 `VITE_BASE=/papers/`、`VITE_PUBLIC_ORIGIN=https://citeduo.com`；备案号通过服务器私有 `server/.env` 的 `ICP_BEIAN_NUMBER` 配置。指南覆盖 nginx + TLS 子路径部署、备案号、访问口令与 systemd——见 [DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md)。
 
-> [正式工作台](https://citeduo.com/papers/) 不设应用口令，保留完整功能（论文阅读、服务端翻译、可选 AI 助手），但有每日访客/请求预算；超限后当天返回 `429`，次日自动恢复。它只用于试用，不适合存放你的数据。
+> [公开工作台](https://citeduo.com/papers/?utm_campaign=citeduo_readme) 用于试用。实际可用功能取决于实例配置，请不要把它当作个人阅读数据的备份。
 
 ## 公共站点与 SEO/GEO
 
@@ -256,7 +256,7 @@ CI 在每次 push 与 PR 上跑的就是这些。提交信息约定与开发流�
 - 页面浏览、搜索、关联分析、论文发现和 GitHub Star/出站等隐私安全的第一方埋点
 - `docs/seo-geo/geo-monitoring-prompts-and-baseline.md` 中的 40 条中英文 GEO 固定题集
 
-正式站已于 2026-11-28 通过双语页面、28 个 sitemap URL、canonical/hreflang、`/papers/` 深链、移动端搜索和埋点冒烟检查。Search Console/Bing 提交与旧域名 301 仍是后续迁移步骤。
+正式站已于 2026-11-28 通过双语页面、28 个 sitemap URL、canonical/hreflang、`/papers/` 深链、移动端搜索和埋点冒烟检查。
 
 ## 路线图
 
@@ -275,7 +275,7 @@ CI 在每次 push 与 PR 上跑的就是这些。提交信息约定与开发流�
 
 ## 相关工作
 
-这个领域已经有不少好工具，本项目不是要取代它们。[Connected Papers](https://www.connectedpapers.com/)、[Litmaps](https://www.litmaps.com/)、[ResearchRabbit](https://www.researchrabbit.ai/)、[Inciteful](https://inciteful.xyz/) 在引文邻域探索上都做得相当成熟。CiteDuo 有意在三件事上不同：它回答的是**一对**论文之间的关系（给出排序后的、逐跳可解释的路径），而不只是画出一片邻域；它完全跑在你自己的机器上，而不是需要注册的线上服务；它的 AI 助手直接基于随问题提供的论文正文作答，只在需要时补做检索。
+这个领域已经有不少好工具，本项目不是要取代它们。[Connected Papers](https://www.connectedpapers.com/)、[Litmaps](https://www.litmaps.com/)、[ResearchRabbit](https://www.researchrabbit.ai/)、[Inciteful](https://inciteful.xyz/) 在引文邻域探索上都做得相当成熟。CiteDuo 和 Inciteful 的 Literature Connector 都能连接两篇指定论文。CiteDuo 侧重路径排序与逐跳证据、可自托管的工作台，以及在正文可用时以它为上下文的可选 AI 助手。
 
 ## 贡献
 

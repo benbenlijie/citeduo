@@ -1,3 +1,4 @@
+import { abortableDelay, attemptSignal, withAbort } from './abort'
 import { config } from './config'
 import { withRetry } from './retry'
 import { createLimiter } from './rateLimit'
@@ -5,8 +6,13 @@ import { createLimiter } from './rateLimit'
 const limiter = createLimiter(config.s2.minIntervalMs)
 
 /** Rate-limited Semantic Scholar fetch (1 req/s, with or without an API key). */
-function s2Fetch(url: string, init?: RequestInit): Promise<Response> {
-  return limiter(() => fetch(url, init))
+function s2Fetch(url: string, init?: RequestInit, deadline?: AbortSignal, timeoutMs?: number): Promise<Response> {
+  // The shared deadline includes queueing; the per-attempt timeout starts
+  // only when the rate limiter actually grants a slot.
+  return limiter(() => {
+    const signal = timeoutMs === undefined ? init?.signal : attemptSignal(timeoutMs, deadline)
+    return withAbort(fetch(url, { ...init, signal }), signal ?? undefined)
+  }, deadline)
 }
 
 // `references.citationCount` looks redundant against the top-level count, but
@@ -75,20 +81,19 @@ export function searchPapers(query: string): Promise<S2Paper[]> {
 }
 
 /** 一次最多 500 个 id，返回与入参同序的数组（缺失为 null）。 */
-export function getPapersBatch(s2Paths: string[]): Promise<(S2Paper | null)[]> {
+export function getPapersBatch(s2Paths: string[], signal?: AbortSignal): Promise<(S2Paper | null)[]> {
   return withRetry(async () => {
     const res = await s2Fetch(`${config.s2.base}/paper/batch?fields=${FIELDS}`, {
       method: 'POST',
       headers: { ...headers(), 'Content-Type': 'application/json' },
       body: JSON.stringify({ ids: s2Paths }),
-      signal: AbortSignal.timeout(20000),
-    })
+    }, signal, 20000)
     if (!res.ok) throw Object.assign(new Error(`S2 batch ${res.status}`), { status: res.status })
-    return (await res.json()) as (S2Paper | null)[]
+    return (await withAbort(res.json(), signal)) as (S2Paper | null)[]
     // 300 ms base: the free pool answers a big share of requests with 429, and a
     // connect request that spends 8 s asleep has already lost the user. Local
     // knowledge is the fallback, so giving up early is the cheaper mistake.
-  }, { retries: 3, baseDelayMs: 300 })
+  }, { retries: 3, baseDelayMs: 300, signal })
 }
 
 export function getRecommendations(s2Path: string): Promise<any> {
@@ -105,24 +110,29 @@ const CITING_LIST_FIELDS =
  *
  * Best-effort on purpose: a rate limit or an outage means "no citing side known",
  * which the local-first design already tolerates, and a retry storm here would
- * cost more than the data is worth.
+ * cost more than the data is worth. Scoped callers get failures back so they
+ * can distinguish a missing citing list from a successful empty one.
  */
 export async function getCitingPaperList(
   s2Path: string,
   limit: number,
+  signal?: AbortSignal,
 ): Promise<Array<{ paperId: string; title?: string; year?: number; citationCount?: number }>> {
   if (limit <= 0 || !s2Path) return []
   // One bounded retry on 429: the first level's citing list is the only way the
   // root's successors enter the graph, and losing it silently turns the citation
   // layer into unrelated islands.
   for (let attempt = 0; attempt < 2; attempt++) {
+    signal?.throwIfAborted()
     try {
       const res = await s2Fetch(
         `${config.s2.base}/paper/${encodeURIComponent(s2Path)}/citations?fields=${CITING_LIST_FIELDS}&limit=${limit}`,
-        { headers: headers(), signal: AbortSignal.timeout(15000) },
+        { headers: headers() },
+        signal,
+        15000,
       )
       if (res.ok) {
-        const body = (await res.json()) as {
+        const body = (await withAbort(res.json(), signal)) as {
           data?: Array<{ citingPaper?: { paperId?: string; title?: string; year?: number; citationCount?: number } }>
         }
         return (body.data ?? [])
@@ -131,11 +141,16 @@ export async function getCitingPaperList(
             Boolean(p?.paperId),
           )
       }
-      if (res.status !== 429 && res.status < 500) return []
-    } catch {
+      const retryable = res.status === 429 || res.status >= 500
+      if (!retryable || attempt === 1) {
+        if (signal && res.status !== 404) throw Object.assign(new Error(`S2 citations ${res.status}`), { status: res.status })
+        return []
+      }
+    } catch (error) {
+      if (signal) throw error
       return []
     }
-    if (attempt === 0) await new Promise((r) => setTimeout(r, 700))
+    await abortableDelay(700, signal)
   }
   return []
 }
@@ -166,17 +181,16 @@ export function getCitations(s2Path: string, limit: number): Promise<any> {
 }
 
 /** SPECTER2 embeddings for up to 500 ids (single attempt; rate limits are common). */
-export async function getEmbeddingsBatch(s2Paths: string[]): Promise<Map<string, number[]>> {
+export async function getEmbeddingsBatch(s2Paths: string[], signal?: AbortSignal): Promise<Map<string, number[]>> {
   const out = new Map<string, number[]>()
   if (!s2Paths.length) return out
   const res = await s2Fetch(`${config.s2.base}/paper/batch?fields=embedding.specter_v2`, {
     method: 'POST',
     headers: { ...headers(), 'Content-Type': 'application/json' },
     body: JSON.stringify({ ids: s2Paths }),
-    signal: AbortSignal.timeout(20000),
-  })
+  }, signal, 20000)
   if (!res.ok) throw Object.assign(new Error(`S2 embeddings ${res.status}`), { status: res.status })
-  const data = (await res.json()) as Array<{ embedding?: { vector?: number[] } } | null>
+  const data = (await withAbort(res.json(), signal)) as Array<{ embedding?: { vector?: number[] } } | null>
   data.forEach((p, i) => {
     const vector = p?.embedding?.vector
     if (Array.isArray(vector) && vector.length) out.set(s2Paths[i], vector)

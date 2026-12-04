@@ -4,7 +4,7 @@ import { findConnection } from '../connect'
 /**
  * `POST /api/connect` — longest-waiting endpoint in the app: the live snowball
  * search can take tens of seconds, so the client shows a spinner rather than
- * polling a job. Everything is bounded by `config.connect.maxExecutionMs`.
+ * polling a job. Resolution and all upstream work share one deadline.
  */
 export async function connectRoute(req: Request): Promise<Response> {
   const body = await readJson<{ from_id?: string; to_id?: string; live?: boolean; max_hops?: number }>(req)

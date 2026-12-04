@@ -227,6 +227,8 @@ export function ensureReaderStyle(doc: Document): void {
   const style = doc.createElement('style')
   style.setAttribute('data-cn-reader-style', '')
   style.textContent = `
+[data-citeduo-evidence-focus] { outline: 2px solid #3978cf !important; outline-offset: 1px; }
+tr[data-citeduo-evidence-focus] > * { background-color: #e7efff !important; }
 @media (max-width: 1023px) {
   html, body { max-width: 100% !important; overflow-x: hidden !important; }
   .arxiv-html-site-chrome, .ltx_page_navbar, .arxiv-html-footer, .ds-site-footer, .ds-skip-link { display: none !important; }

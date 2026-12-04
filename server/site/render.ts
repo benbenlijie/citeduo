@@ -1,9 +1,12 @@
+import { growthContext } from '../../academic-paper-explorer/src/lib/growth'
+import { config } from '../config'
 import { ABOUT_COPY } from './content/about'
 import { env } from '../env'
 import { articlePath, SITE_ARTICLES } from './content/articles'
 import { CATEGORY_COPY, categoryPath } from './content/categories'
 import { HOME_COPY } from './content/home'
 import { buildAppHomeUrl, buildAppPairUrl, buildGithubOutboundUrl, SITE_FACTS, type SiteLocale } from './facts'
+import { FINDER_COPY, FINDER_UPDATED_AT, finderPath } from './finder-copy'
 import type { ArticleCategory, FaqItem, HowToSpec, ResolvedPageMeta, SiteArticleSpec } from './types'
 
 export function escapeHtml(value: string): string {
@@ -1085,7 +1088,7 @@ pre{
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 `
 
-function clientBeaconScript(pageEvent: 'landing_view' | 'page_view', locale: SiteLocale): string {
+function clientBeaconScript(pageEvent: 'landing_view' | 'page_view' | null, locale: SiteLocale, path?: string): string {
   const isZh = locale === 'zh'
   return `<script>
 (function(){
@@ -1109,17 +1112,28 @@ function clientBeaconScript(pageEvent: 'landing_view' | 'page_view', locale: Sit
   var initBtns = document.querySelectorAll('[data-theme-toggle]');
   for (var i = 0; i < initBtns.length; i++) initBtns[i].setAttribute('aria-pressed', initial === 'dark' ? 'true' : 'false');
 
+  var analyticsPath = ${JSON.stringify(config.analytics.enabled ? path ?? null : null)};
+  var surface = ${JSON.stringify(pageEvent === 'landing_view' ? 'home' : 'content')};
+  var growthContext = (${growthContext.toString()});
   function send(ev, meta){
+    if (!analyticsPath) return;
     try{
-      var payload = JSON.stringify({ event: ev, path: location.pathname, referrer: document.referrer || '', meta: Object.assign({ locale: '${locale}' }, meta || {}) });
-      if (navigator.sendBeacon) {
-        navigator.sendBeacon(apiBase + '/api/analytics/event', new Blob([payload], { type: 'application/json' }));
-      } else {
-        fetch(apiBase + '/api/analytics/event', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: payload, keepalive: true, credentials: 'same-origin' }).catch(function(){});
-      }
+      var session = null;
+      try { session = growthContext(analyticsPath, surface, '${locale}', { navigator: navigator, location: location, sessionStorage: sessionStorage, referrer: document.referrer }); } catch(_){}
+      if (navigator.globalPrivacyControl === true || navigator.doNotTrack === '1') return;
+      var growth = session ? { path: analyticsPath, surface: surface, locale: '${locale}', session: session } : undefined;
+      var payload = JSON.stringify({ event: ev, path: analyticsPath, meta: Object.assign({ locale: '${locale}', surface: surface }, meta || {}), growth: growth });
+      fetch(apiBase + '/api/analytics/event', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: payload, keepalive: true, credentials: 'same-origin', referrerPolicy: 'no-referrer' }).catch(function(){});
     }catch(_){}
   }
-  if (${JSON.stringify(pageEvent)} === 'landing_view') send('landing_view');
+  if (analyticsPath) send(${JSON.stringify(pageEvent)});
+  var finder = document.getElementById('citation-finder');
+  if (finder) finder.addEventListener('finder-milestone', function(e){
+    var milestone = e.detail;
+    if (milestone && ['example_open', 'relation_analysis_started', 'relation_analysis_success', 'relation_analysis_no_path', 'relation_analysis_failed'].includes(milestone.event)) {
+      send(milestone.event, { kind: milestone.kind });
+    }
+  });
   document.addEventListener('click', function(e){
     var target = e.target;
     var toggle = target && target.closest ? target.closest('[data-theme-toggle]') : null;
@@ -1165,7 +1179,9 @@ function clientBeaconScript(pageEvent: 'landing_view' | 'page_view', locale: Sit
     if (!el) return;
     var kind = el.getAttribute('data-track');
     var placement = el.getAttribute('data-placement') || 'unknown';
-    if (kind === 'example_open') {
+    if (kind === 'workspace_open') {
+      send('workspace_open', { placement: placement });
+    } else if (kind === 'example_open') {
       send('example_open', { pair: el.getAttribute('data-pair') || '', placement: placement });
     } else if (kind === 'star_cta_click') {
       send('star_cta_click', { placement: placement });
@@ -1280,7 +1296,7 @@ function renderHeader(meta: ResolvedPageMeta): string {
       <a href="${escapeHtml(compareHref)}"${isCompare ? ' class="active" aria-current="page"' : ''}>${isZh ? '工具对比' : 'Compare'}</a>
       <a href="${escapeHtml(docsHref)}"${isDocs ? ' class="active" aria-current="page"' : ''}>${isZh ? '自托管文档' : 'Docs'}</a>
       <a href="${escapeHtml(aboutHref)}"${isAbout ? ' class="active" aria-current="page"' : ''}>${isZh ? '关于' : 'About'}</a>
-      <a href="${escapeHtml(appHref)}">${isZh ? '论文工作台' : 'Workspace'}</a>
+      <a href="${escapeHtml(appHref)}" data-track="workspace_open" data-placement="header">${isZh ? '论文工作台' : 'Workspace'}</a>
       <a href="${escapeHtml(githubHref)}" target="_blank" rel="noopener noreferrer" data-track="github_outbound" data-placement="header">GitHub</a>`
   const switchLink = `<a class="btn sm" href="${escapeHtml(switchHref)}" hreflang="${isZh ? 'en' : 'zh-Hans'}">${switchLabel}</a>`
 
@@ -1337,7 +1353,7 @@ function renderFooter(locale: SiteLocale): string {
         <a href="${escapeHtml(compareHref)}">${isZh ? '对比' : 'Compare'}</a>
         <a href="${escapeHtml(docsHref)}">${isZh ? '文档' : 'Docs'}</a>
         <a href="${escapeHtml(aboutHref)}">${isZh ? '关于' : 'About'}</a>
-        <a href="${escapeHtml(buildAppHomeUrl(isZh ? 'footer_zh' : 'footer_en'))}">${isZh ? '进入应用 (/papers/)' : 'Open App (/papers/)'}</a>
+        <a href="${escapeHtml(buildAppHomeUrl(isZh ? 'footer_zh' : 'footer_en'))}" data-track="workspace_open" data-placement="footer">${isZh ? '进入应用 (/papers/)' : 'Open App (/papers/)'}</a>
         <a href="/llms.txt">llms.txt</a>
         <a href="/sitemap.xml">Sitemap</a>
         <a href="${escapeHtml(buildGithubOutboundUrl('footer', locale))}" target="_blank" rel="noopener noreferrer" data-track="github_outbound" data-placement="footer">GitHub (${SITE_FACTS.licenseSpdx})</a>
@@ -1531,7 +1547,7 @@ ${renderHeader(meta)}
         <p class="lead">${escapeHtml(copy.lead)}</p>
         <div class="cta-row">
           <a class="btn primary" href="${escapeHtml(primaryPairHref)}" data-track="example_open" data-pair="${escapeHtml(primaryPair.id)}" data-placement="hero">${escapeHtml(copy.primaryCta)}</a>
-          <a class="btn" href="${escapeHtml(buildAppHomeUrl(isZh ? 'hero_workspace_zh' : 'hero_workspace_en'))}">${escapeHtml(copy.openWorkspaceCta)}</a>
+          <a class="btn" href="${finderPath(locale)}">${isZh ? '查自己的两篇论文' : 'Check your own two papers'}</a>
           <a class="btn text-link" href="${escapeHtml(heroStarHref)}" target="_blank" rel="noopener noreferrer" data-track="star_cta_click" data-placement="hero">★ ${escapeHtml(copy.secondaryCta)}</a>
         </div>
         <div class="trust-line">
@@ -1642,7 +1658,7 @@ ${renderHeader(meta)}
 </main>
 ${renderLightboxDialog(locale)}
 ${renderFooter(locale)}
-${clientBeaconScript('landing_view', locale)}
+${clientBeaconScript('landing_view', locale, meta.canonicalPath)}
 </body>
 </html>`
 }
@@ -1857,6 +1873,15 @@ export function renderArticlePage(article: SiteArticleSpec, locale: SiteLocale):
   const starHref = buildGithubOutboundUrl(`article_${article.slug}`, locale)
   const isCtaExternal = content.ctaHref.startsWith('http')
   const isSecondaryExternal = content.secondaryCtaHref?.startsWith('http') ?? false
+  const ctaTracking = (href: string, placement: string) => {
+    const url = new URL(href, SITE_FACTS.canonicalOrigin)
+    const app = new URL(SITE_FACTS.appBasePath, SITE_FACTS.canonicalOrigin)
+    const repo = new URL(SITE_FACTS.githubRepoUrl)
+    const isWorkspace = url.origin === app.origin && url.pathname.replace(/\/+$/, '') === app.pathname.replace(/\/+$/, '')
+    const isRepo = url.origin === repo.origin && (url.pathname === repo.pathname || url.pathname.startsWith(`${repo.pathname}/`))
+    const kind = isWorkspace ? (url.searchParams.has('from') && url.searchParams.has('to') ? 'example_open' : 'workspace_open') : isRepo ? 'github_outbound' : null
+    return kind ? ` data-track="${kind}" data-placement="${placement}"` : ''
+  }
 
   return `<!doctype html>
 <html lang="${meta.htmlLang}">
@@ -1888,10 +1913,10 @@ ${renderHeader(meta)}
       </div>
 
       <div class="cta-row" style="margin-bottom:1.35rem">
-        <a class="btn primary" href="${escapeHtml(content.ctaHref)}"${isCtaExternal ? ' target="_blank" rel="noopener noreferrer" data-track="github_outbound" data-placement="article_top"' : ' data-track="example_open" data-placement="article_top"'}>${escapeHtml(content.ctaLabel)}</a>
+        <a class="btn primary" href="${escapeHtml(content.ctaHref)}"${isCtaExternal ? ' target="_blank" rel="noopener noreferrer"' : ''}${ctaTracking(content.ctaHref, 'article_top')}>${escapeHtml(content.ctaLabel)}</a>
         ${
           content.secondaryCtaLabel && content.secondaryCtaHref
-            ? `<a class="btn" href="${escapeHtml(content.secondaryCtaHref)}"${isSecondaryExternal ? ' target="_blank" rel="noopener noreferrer" data-track="github_outbound" data-placement="article_top_secondary"' : ''}>${escapeHtml(content.secondaryCtaLabel)}</a>`
+            ? `<a class="btn" href="${escapeHtml(content.secondaryCtaHref)}"${isSecondaryExternal ? ' target="_blank" rel="noopener noreferrer"' : ''}${ctaTracking(content.secondaryCtaHref, 'article_top_secondary')}>${escapeHtml(content.secondaryCtaLabel)}</a>`
             : ''
         }
       </div>
@@ -1908,6 +1933,8 @@ ${renderHeader(meta)}
       ${sectionsHtml}
 
       ${contextualBoxHtml}
+      ${['how-to-check-if-two-papers-are-related', 'verified-two-paper-citation-cases'].includes(article.id)
+        ? `<p><a href="${finderPath(locale)}">${isZh ? '用 DOI 或 arXiv ID 查找两篇论文的引用关系' : 'Check your own two papers by DOI or arXiv ID'}</a></p>` : ''}
 
       ${faqHtml}
 
@@ -1934,7 +1961,7 @@ ${renderHeader(meta)}
         </div>
         <div class="cta-row">
           <a class="btn primary" href="${escapeHtml(starHref)}" target="_blank" rel="noopener noreferrer" data-track="star_cta_click" data-placement="article_${escapeHtml(article.slug)}">★ ${isZh ? '点亮 Star' : 'Star on GitHub'}</a>
-          <a class="btn" href="${escapeHtml(buildAppHomeUrl(`article_bottom_${locale}`))}">${isZh ? '打开工作台' : 'Workspace'}</a>
+          <a class="btn" href="${escapeHtml(buildAppHomeUrl(`article_bottom_${locale}`))}" data-track="workspace_open" data-placement="article_bottom">${isZh ? '打开工作台' : 'Workspace'}</a>
         </div>
       </div>
     </article>
@@ -1954,7 +1981,7 @@ ${renderHeader(meta)}
 </main>
 ${renderLightboxDialog(locale)}
 ${renderFooter(locale)}
-${clientBeaconScript('page_view', locale)}
+${clientBeaconScript('page_view', locale, meta.canonicalPath)}
 </body>
 </html>`
 }
@@ -2055,7 +2082,7 @@ ${renderHeader(meta)}
     <h1>${escapeHtml(copy.h1)}</h1>
     <p class="lead">${escapeHtml(copy.lead)}</p>
     <div class="cta-row">
-      <a class="btn primary" href="${escapeHtml(buildAppHomeUrl(`category_${category}_${locale}`))}">${isZh ? '打开论文工作台' : 'Open paper workspace'}</a>
+      <a class="btn primary" href="${escapeHtml(buildAppHomeUrl(`category_${category}_${locale}`))}" data-track="workspace_open" data-placement="category">${isZh ? '打开论文工作台' : 'Open paper workspace'}</a>
       <a class="btn" href="${escapeHtml(buildGithubOutboundUrl(`category_${category}`, locale))}" target="_blank" rel="noopener noreferrer" data-track="github_outbound" data-placement="category_${category}">GitHub (${SITE_FACTS.licenseSpdx})</a>
     </div>
     ${sectionsHtml}
@@ -2067,7 +2094,7 @@ ${renderHeader(meta)}
   </section>
 </main>
 ${renderFooter(locale)}
-${clientBeaconScript('page_view', locale)}
+${clientBeaconScript('page_view', locale, meta.canonicalPath)}
 </body>
 </html>`
 }
@@ -2154,14 +2181,14 @@ ${renderHeader(meta)}
     <h1>${escapeHtml(copy.h1)}</h1>
     <p class="lead">${escapeHtml(copy.lead)}</p>
     <div class="cta-row">
-      <a class="btn primary" href="${escapeHtml(buildAppHomeUrl(`about_workspace_${locale}`))}">${escapeHtml(copy.workspaceCta)}</a>
+      <a class="btn primary" href="${escapeHtml(buildAppHomeUrl(`about_workspace_${locale}`))}" data-track="workspace_open" data-placement="about">${escapeHtml(copy.workspaceCta)}</a>
       <a class="btn" href="${escapeHtml(buildGithubOutboundUrl('about', locale))}" target="_blank" rel="noopener noreferrer" data-track="github_outbound" data-placement="about">${escapeHtml(copy.githubCta)}</a>
     </div>
     ${sectionsHtml}
   </article>
 </main>
 ${renderFooter(locale)}
-${clientBeaconScript('page_view', locale)}
+${clientBeaconScript('page_view', locale, meta.canonicalPath)}
 </body>
 </html>`
 }
@@ -2216,7 +2243,85 @@ ${renderHeader(headerMeta)}
   </div>
 </main>
 ${renderFooter(locale)}
-${clientBeaconScript('page_view', locale)}
+${clientBeaconScript(null, locale)}
+</body>
+</html>`
+}
+
+export function renderFinderPage(locale: SiteLocale): string {
+  const copy = FINDER_COPY[locale]
+  const isZh = locale === 'zh'
+  const prefix = isZh ? '/zh' : ''
+  const canonicalPath = finderPath(locale)
+  const meta: ResolvedPageMeta = {
+    locale, htmlLang: isZh ? 'zh-CN' : 'en', hreflangSelf: isZh ? 'zh-Hans' : 'en',
+    title: `${copy.title} | CiteDuo`, description: copy.description,
+    canonicalPath, enPath: finderPath('en'), zhPath: finderPath('zh'),
+    updatedAt: FINDER_UPDATED_AT, ogType: 'website',
+  }
+  const base = SITE_FACTS.appBasePath
+  const jsonLd = [{
+    '@context': 'https://schema.org', '@type': 'WebPage', name: copy.title,
+    description: copy.description, url: absoluteSiteUrl(canonicalPath),
+    inLanguage: meta.hreflangSelf, isPartOf: { '@id': WEBSITE_ID },
+  }]
+  const examples = SITE_FACTS.examplePairs.filter((pair) => pair.id !== 'aloha-rdt-coupling').map((pair) => `
+    <article class="finder-example">
+      <h3>${escapeHtml(copy.ui.kinds[pair.expectedKind])}</h3>
+      <p><a href="https://arxiv.org/abs/${pair.fromArxiv}">${escapeHtml(pair.fromTitle)}</a>
+        <span aria-hidden="true"> / </span><a href="https://arxiv.org/abs/${pair.toArxiv}">${escapeHtml(pair.toTitle)}</a></p>
+      <p>${escapeHtml(pair.bridgeSummary[locale])}</p>
+      <button class="btn" type="button" hidden data-finder-example data-from="${pair.fromArxiv}" data-to="${pair.toArxiv}">${copy.rerunExample}</button>
+    </article>`).join('')
+  return `<!doctype html>
+<html lang="${meta.htmlLang}">
+${renderHead(meta, jsonLd, `<style>
+  .finder-main{max-width:54rem;padding-block:2.4rem}
+  .finder-main h1{font:700 clamp(2.1rem,5vw,3.45rem)/1.1 var(--font-serif);margin:.4rem 0 1rem}
+  .finder-box,.finder-example{padding:clamp(.95rem,3vw,1.65rem);background:var(--surface);border:1px solid var(--line);border-radius:.75rem}
+  .finder-fields,.finder-examples{display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr))}
+  .finder-fields label{display:block;font-weight:650;margin-bottom:.35rem}
+  .finder-fields input{width:100%;box-sizing:border-box;min-height:2.75rem;font:inherit;padding:.55rem .7rem;background:var(--bg);color:var(--ink);border:1px solid var(--muted);border-radius:.4rem}
+  .finder-fields input[aria-invalid=true]{outline:2px solid #b85f33;outline-offset:2px}
+  .finder-main [hidden]{display:none!important}
+  .finder-main button:disabled{opacity:.55;cursor:default}
+  .finder-status{margin:.5rem 0 0;min-height:1.5em}
+  .finder-result{margin-top:1rem;overflow-wrap:anywhere}
+  .finder-result summary{cursor:pointer;margin-block:.65rem}
+  .finder-main .section-band{margin-top:2rem;padding-top:1.4rem}
+</style>`)}
+<body>
+${renderHeader(meta)}
+<main class="wrap finder-main" id="main-content">
+  <h1>${copy.title}</h1>
+  <p class="lead">${copy.lead}</p>
+  <form class="finder-box" id="citation-finder" method="post" data-endpoint="${base}/api/connect" data-workspace="${base}/" aria-describedby="finder-help">
+    <div class="finder-fields">
+      <div><label for="finder-from">${copy.from}</label><input id="finder-from" type="text" maxlength="512" autocomplete="off" autocapitalize="none" spellcheck="false" required></div>
+      <div><label for="finder-to">${copy.to}</label><input id="finder-to" type="text" maxlength="512" autocomplete="off" autocapitalize="none" spellcheck="false" required></div>
+    </div>
+    <p id="finder-help">${copy.help}</p>
+    <button class="btn primary" type="submit" disabled>${copy.search}</button>
+    <noscript><p>${copy.noScript}</p></noscript>
+    <p id="finder-status" class="finder-status" role="status" aria-live="polite"></p>
+    <div class="finder-result" id="finder-result" tabindex="-1" hidden></div>
+  </form>
+  <section class="section-band" id="worked-examples">
+    <h2>${copy.examples}</h2>
+    <p>${copy.exampleIntro}</p>
+    <div class="finder-examples">${examples}</div>
+    <p><a href="${prefix}/guides/verified-two-paper-citation-cases">${copy.cases}</a></p>
+  </section>
+  <section class="section-band" id="interpreting-results">
+    <h2>${copy.interpretation}</h2>
+    ${copy.evidence.map(([name, text]) => `<h3>${escapeHtml(name)}</h3><p>${escapeHtml(text)}</p>`).join('')}
+    <p><a href="${prefix}/guides/citation-path-vs-bibliographic-coupling-vs-co-citation">${copy.methods}</a></p>
+  </section>
+</main>
+${renderFooter(locale)}
+${clientBeaconScript('page_view', locale, canonicalPath)}
+<script type="application/json" id="finder-ui">${JSON.stringify(copy.ui).replace(/</g, '\\u003c')}</script>
+<script type="module" src="/site-assets/citation-finder.js?v=2"></script>
 </body>
 </html>`
 }

@@ -1,9 +1,11 @@
-# CiteDuo, self-hosted: one Bun process, one SQLite file, no account, no cloud.
+# Self-hosted CiteDuo: one Bun process with SQLite. No CiteDuo account is required.
 #
 #   docker compose up --build        → http://127.0.0.1:8787
 #
-# The database lives in the named volume, so `docker compose down` keeps your
-# graphs, notes and reading state.
+# The named volume keeps the server database at /data/app.db across `docker compose down`
+# (without -v). Notes and reading state are stored separately in the browser, per origin.
+# This file publishes port 8787 on all interfaces; change the mapping to
+# 127.0.0.1:8787:8787 to use host loopback only.
 services:
   citeduo:
     build: .
@@ -17,7 +19,7 @@ services:
       PAPER_CONTENT_MODE: full
       # Uncomment to require a token on every request (public hosts):
       # ACCESS_TOKEN: change-me
-      # Optional: your own upstream keys, so you are not on the shared limit.
+      # Not required at startup. Live access and quotas depend on each provider.
       # SEMANTIC_SCHOLAR_API_KEY: ""
       # OPENALEX_API_KEY: ""
       # CONTACT_EMAIL: you@example.com

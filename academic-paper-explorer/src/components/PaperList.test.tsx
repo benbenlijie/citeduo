@@ -1,10 +1,11 @@
 import React from 'react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
 
 const h = vi.hoisted(() => ({
   papers: [
-    { id: 'p1', title: 'Paper One', citation_count: 0, authors: 'A', source: 'semantic_scholar' },
+    { id: 'p1', title: 'Paper One', arxiv_id: '2406.09246', citation_count: 0, authors: 'A', source: 'semantic_scholar' },
     { id: 'p2', title: 'Paper Two', citation_count: 0, authors: 'B', source: 'semantic_scholar' },
     // OpenAlex result: the local `id` is the OpenAlex URL, the canonical key is the DOI.
     {
@@ -51,9 +52,22 @@ beforeEach(() => {
   })
 })
 
+function renderList() {
+  return render(<MemoryRouter basename="/papers" initialEntries={['/papers/']}><PaperList /></MemoryRouter>)
+}
+
 describe('PaperList', () => {
+  it('opens arXiv reading without selecting a graph root', () => {
+    renderList()
+    const link = screen.getByRole('link', { name: '阅读论文' })
+    expect(link).toHaveAttribute('href', '/papers/read/2406.09246?pid=p1')
+    expect(link).toHaveAttribute('target', '_blank')
+    fireEvent.click(link)
+    expect(useUiStore.getState().selectedPaper).toBeNull()
+  })
+
   it('sets and clears the compare paper', () => {
-    render(<PaperList />)
+    renderList()
     const button = screen.getAllByRole('button', { name: '对比' })[0]
 
     fireEvent.click(button)
@@ -64,14 +78,14 @@ describe('PaperList', () => {
   })
 
   it('records the reading status for a paper', () => {
-    render(<PaperList />)
+    renderList()
     fireEvent.change(screen.getAllByLabelText('阅读状态')[0], { target: { value: 'reading' } })
     expect(useReadingStore.getState().entries.p1.status).toBe('reading')
   })
 
   it('filters to the reading list', () => {
     useReadingStore.setState({ entries: { p1: { status: 'to_read' } } })
-    render(<PaperList />)
+    renderList()
     expect(screen.getByText('Paper Two')).toBeInTheDocument()
     fireEvent.click(screen.getByLabelText('仅看阅读清单'))
     expect(screen.getByText('Paper One')).toBeInTheDocument()
@@ -79,7 +93,7 @@ describe('PaperList', () => {
   })
 
   it('toggles favorites and filters to them', () => {
-    render(<PaperList />)
+    renderList()
     fireEvent.click(screen.getAllByRole('button', { name: '收藏' })[0])
     expect(useLibraryStore.getState().library.favorites).toEqual(['p1'])
     fireEvent.click(screen.getByLabelText('仅看收藏'))
@@ -93,7 +107,7 @@ describe('PaperList', () => {
     useLibraryStore.setState({
       library: { favorites: ['10.1000/abc'], collections: [], savedSearches: [] },
     })
-    render(<PaperList />)
+    renderList()
 
     expect(screen.getByRole('button', { name: '取消收藏' })).toBeInTheDocument()
 
@@ -110,7 +124,7 @@ describe('PaperList', () => {
         savedSearches: [],
       },
     })
-    render(<PaperList />)
+    renderList()
 
     fireEvent.change(screen.getByLabelText('集合筛选'), { target: { value: 'c1' } })
 
@@ -124,7 +138,7 @@ describe('PaperList association entry', () => {
     // The paper being explored anchors the pair, so picking a neighbour makes
     // the pair complete and the search starts without a second click.
     useUiStore.getState().selectRootPaper({ id: 'p1', title: 'Paper One', citation_count: 0, authors: 'A', source: 'semantic_scholar' })
-    render(<PaperList />)
+    renderList()
 
     fireEvent.click(screen.getAllByRole('button', { name: '关联' })[1])
 
@@ -135,7 +149,7 @@ describe('PaperList association entry', () => {
   })
 
   it('takes the first paper as the starting point when nothing is chosen yet', () => {
-    render(<PaperList />)
+    renderList()
     fireEvent.click(screen.getAllByRole('button', { name: '关联' })[0])
     const s = useUiStore.getState()
     expect(s.connectionFrom?.id).toBe('p1')
@@ -149,7 +163,7 @@ describe('PaperList association entry', () => {
       { id: 'p1', title: 'Paper One', citation_count: 0, authors: 'A', source: 'semantic_scholar' },
       { id: 'p3', title: 'Paper Three', citation_count: 0, authors: 'C', source: 'semantic_scholar' },
     )
-    render(<PaperList />)
+    renderList()
 
     fireEvent.click(screen.getAllByRole('button', { name: '关联' })[1])
 
@@ -163,13 +177,13 @@ describe('PaperList association entry', () => {
       { id: 'p1', title: 'Paper One', citation_count: 0, authors: 'A', source: 'semantic_scholar' },
       null,
     )
-    render(<PaperList />)
+    renderList()
     expect(screen.getAllByRole('button', { name: '关联' })[0]).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getAllByRole('button', { name: '关联' })[1]).toHaveAttribute('aria-pressed', 'false')
   })
 
   it('matches the canonical DOI key for an OpenAlex row', () => {
-    render(<PaperList />)
+    renderList()
     const rows = screen.getAllByRole('button', { name: '关联' })
     // p1 becomes 起点, then the OpenAlex row is stored under its normalised DOI.
     fireEvent.click(rows[0])
@@ -178,7 +192,7 @@ describe('PaperList association entry', () => {
   })
 
   it('adds to the pair without replacing the paper being explored', () => {
-    render(<PaperList />)
+    renderList()
     fireEvent.click(screen.getAllByRole('button', { name: '关联' })[0])
     expect(useUiStore.getState().selectedPaper).toBeNull()
   })

@@ -92,6 +92,7 @@ export const connectionResponseSchema = z.object({
       elapsedMs: z.number(),
       source: z.enum(['local', 'live']),
       truncated: z.boolean(),
+      deadlineExceeded: z.boolean().optional(),
       upstreamUnavailable: z.boolean(),
     }),
   }),

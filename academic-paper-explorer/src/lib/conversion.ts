@@ -1,4 +1,5 @@
 import { apiUrl } from './apiBase'
+import { analyticsAllowed, workspaceGrowthContext } from './growthBrowser'
 
 export const GITHUB_REPO_URL = 'https://github.com/benbenlijie/citeduo'
 
@@ -10,6 +11,8 @@ export type ConversionEventName =
   | 'network_view'
   | 'relation_analysis_started'
   | 'relation_analysis_success'
+  | 'relation_analysis_no_path'
+  | 'relation_analysis_failed'
   | 'new_paper_opened'
   | 'star_cta_view'
   | 'star_cta_click'
@@ -50,9 +53,9 @@ export function githubStarUrl(placement: string): string {
 
 export function trackConversionEvent(
   event: ConversionEventName,
-  options: { paperId?: string; meta?: ConversionMeta } = {},
+  options: { paperId?: string; meta?: ConversionMeta; growthDetail?: string } = {},
 ): void {
-  if (typeof window === 'undefined' || typeof fetch !== 'function') return
+  if (typeof window === 'undefined' || typeof fetch !== 'function' || !analyticsAllowed()) return
   const path = window.location.pathname
   const referrer = document.referrer || ''
   void fetch(apiUrl('/analytics/event'), {
@@ -63,10 +66,13 @@ export function trackConversionEvent(
       path,
       referrer,
       ...(options.paperId ? { paperId: options.paperId } : {}),
-      ...(options.meta ? { meta: options.meta } : {}),
+      meta: { ...options.meta, surface: 'workspace' },
+      growth: workspaceGrowthContext(),
+      growthDetail: options.growthDetail,
     }),
     credentials: 'same-origin',
     keepalive: true,
+    referrerPolicy: 'no-referrer',
   }).catch(() => {
     // Analytics must never interrupt user actions.
   })
@@ -76,7 +82,7 @@ export function recordDemoStartOnce(source?: string): void {
   if (demoStarted) return
   demoStarted = true
   trackConversionEvent('demo_start', {
-    meta: source ? { source } : undefined,
+    growthDetail: source?.startsWith('example_') ? 'example' : 'other',
   })
 }
 

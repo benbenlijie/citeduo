@@ -5,6 +5,7 @@ import { useUiStore } from '../store/useUiStore'
 import { usePaperDetails } from '../hooks/usePaperDetails'
 import { usePaperLineage } from '../hooks/usePaperLineage'
 import { resolvePaperKey } from '../lib/paperKey'
+import { readerPaperPath } from '../lib/readerEvidence'
 import { recordPaperOpenedFromRelation } from '../lib/conversion'
 import { useNotesStore } from '../store/useNotesStore'
 import { useLibraryStore } from '../store/useLibraryStore'
@@ -430,9 +431,7 @@ const DetailsPanel: React.FC = () => {
         <div className="space-y-2">
           {arxivId && (
             <Link
-              to={`/read/${encodeURIComponent(arxivId)}${
-                paper.id ? `?pid=${encodeURIComponent(paper.id)}` : ''
-              }`}
+              to={readerPaperPath(arxivId, paper.id)}
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => {

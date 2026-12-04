@@ -229,12 +229,12 @@ const FAQ = {
       {
         question: 'What do I need to self-host CiteDuo?',
         answer:
-          'You need Bun 1.3 or newer and a writable data directory for SQLite. Docker is optional, and upstream API keys are optional for basic use.',
+          'Use Docker with a writable /data volume, or install Bun 1.3 or newer and pnpm 9 to build from source. No upstream keys are required to start the app. Live requests still depend on upstream access rules and quotas.',
       },
       {
         question: 'Does self-hosting require an account?',
         answer:
-          'No. CiteDuo runs locally without an account or cloud workspace. Optional LLM and API-key features are configured through environment variables.',
+          'No CiteDuo account or cloud workspace is required. External services have their own access rules. The optional AI assistant needs a configured model provider, opencode, and an access token.',
       },
       {
         question: 'Can I put CiteDuo behind Nginx?',
@@ -246,12 +246,12 @@ const FAQ = {
       {
         question: '自托管 CiteDuo 需要什么？',
         answer:
-          '需要 Bun 1.3 或更新版本，以及一个可写的 SQLite 数据目录。Docker 可选，基础使用不强制配置上游 API Key。',
+          '可以用 Docker 并挂载可写的 /data 卷，也可以用 Bun 1.3 或更新版本和 pnpm 9 从源码构建。启动应用不需要上游 API Key；在线请求仍受上游访问规则和配额限制。',
       },
       {
         question: '自托管需要账号吗？',
         answer:
-          '不需要。CiteDuo 可以在本地无账号运行，可选的 LLM 与 API Key 功能通过环境变量配置。',
+          '不需要 CiteDuo 账号或云端工作区。外部服务有各自的访问规则；可选 AI 助手需要配置模型服务、opencode 和访问口令。',
       },
       {
         question: '可以把 CiteDuo 放在 Nginx 后面吗？',
@@ -319,9 +319,9 @@ const FAQ = {
           'Litmaps is built around seed maps and expanding from one or more input papers. CiteDuo adds an explicit A-to-B search that returns ranked, evidence-typed paths with alternatives.',
       },
       {
-        question: 'Which one keeps my data local?',
+        question: 'Where does each tool store my data?',
         answer:
-          'CiteDuo can run entirely on your machine as one Bun process with one SQLite file. Litmaps is a hosted service, so your library lives in its cloud account.',
+          'With CiteDuo, your browser keeps personal reading state in localStorage, and your instance keeps server caches in SQLite. Live lookups still contact upstream services. Litmaps is a hosted cloud service.',
       },
       {
         question: 'Is CiteDuo free?',
@@ -341,9 +341,9 @@ const FAQ = {
           'Litmaps 以种子地图和从一篇或多篇输入论文向外扩展为核心。CiteDuo 额外提供 A→B 显式检索，返回带证据类型和置信度的排序路径与备选路线。',
       },
       {
-        question: '哪一个能保证数据留在本地？',
+        question: '两款工具分别把数据存在哪里？',
         answer:
-          'CiteDuo 可以完全跑在自己机器上，由单个 Bun 进程和单个 SQLite 文件组成。Litmaps 是托管服务，文献库保存在其云端账号中。',
+          'CiteDuo 把个人阅读数据保存在浏览器 localStorage，把服务端缓存保存在实例的 SQLite 数据库。在线查询仍会访问上游服务。Litmaps 是云端托管服务。',
       },
       {
         question: 'CiteDuo 收费吗？',
@@ -651,7 +651,7 @@ export const SITE_ARTICLES: SiteArticleSpec[] = [
     category: 'compare',
     slug: 'citeduo-vs-inciteful-literature-connector',
     publishedAt: '2026-11-19',
-    updatedAt: '2026-11-21',
+    updatedAt: '2026-12-01',
     relatedIds: [
       'connected-papers-alternatives',
       'how-to-check-if-two-papers-are-related',
@@ -704,7 +704,7 @@ export const SITE_ARTICLES: SiteArticleSpec[] = [
         {
           heading: 'When CiteDuo is the better choice',
           paragraphs: [
-            'Pick CiteDuo when you want to see whether a two-paper link is a true citation chain versus bibliographic coupling or semantic similarity, when you want to pivot smoothly from a path node into its surrounding Louvain cluster graph and arXiv text, or when you prefer keeping your reading notes and cached graphs in a local SQLite file.',
+            'Pick CiteDuo when you want to see whether a two-paper link is a true citation chain versus bibliographic coupling or semantic similarity, when you want to pivot smoothly from a path node into its surrounding Louvain cluster graph and arXiv text, or when you want a self-hosted instance that keeps graph caches in SQLite and reading notes in your browser’s localStorage.',
           ],
         },
       ],
@@ -760,7 +760,7 @@ export const SITE_ARTICLES: SiteArticleSpec[] = [
         {
           heading: '什么时候更推荐用 CiteDuo',
           paragraphs: [
-            '当你想一眼看清两篇论文究竟是“真引用”还是“仅共享参考文献 / 摘要相似”、想在找到桥梁论文后顺手展开它的聚类邻域并对照阅读 arXiv 原文，或者希望所有检索缓存、收藏和笔记完全保存在自己电脑上时，CiteDuo 更契合。',
+            '当你想一眼看清两篇论文究竟是“真引用”还是“仅共享参考文献 / 摘要相似”、想在找到桥梁论文后顺手展开它的聚类邻域并对照阅读 arXiv 原文，或者想自托管、由 SQLite 保存服务端图谱缓存、由浏览器 localStorage 保存收藏和笔记时，CiteDuo 更契合。',
           ],
         },
       ],
@@ -775,7 +775,7 @@ export const SITE_ARTICLES: SiteArticleSpec[] = [
     category: 'compare',
     slug: 'connected-papers-alternatives',
     publishedAt: '2026-11-19',
-    updatedAt: '2026-11-21',
+    updatedAt: '2026-12-01',
     relatedIds: [
       'citeduo-vs-inciteful-literature-connector',
       'how-to-check-if-two-papers-are-related',
@@ -822,7 +822,7 @@ export const SITE_ARTICLES: SiteArticleSpec[] = [
           paragraphs: [
             'Keep Connected Papers when you want a quick one-off visual overview of a single unfamiliar paper with zero setup.',
             'Choose Litmaps or ResearchRabbit if you track an active research topic over months and want automated notifications when new citing papers appear.',
-            'Choose CiteDuo when you want unlimited local graph builds with your own free Semantic Scholar / OpenAlex keys, explicit differentiation between citation and similarity edges, and direct arXiv reading in one workspace.',
+            'Choose CiteDuo if you want to self-host the graph workspace, distinguish citation from similarity edges, and read arXiv papers in the same app. Live graph builds are still subject to upstream limits.',
           ],
         },
       ],
@@ -841,7 +841,7 @@ export const SITE_ARTICLES: SiteArticleSpec[] = [
         '按工作流比较 Connected Papers 替代工具：云端收藏、新论文提醒、双论文路径、开源自托管与数据归属。',
       eyebrow: '工具盘点 · 文献图谱生态对比',
       summaryAnswer:
-        '没有哪一款工具能在所有环节通吃：快速看单篇论文的相似文献概览可继续用 Connected Papers；需要云端收藏夹和最新论文邮件提醒可选 Litmaps 或 ResearchRabbit；免安装网页端筛表与连接选 Inciteful；如果你需要“不限次本地建图 + 逐跳解释任意两篇论文怎么连上 + arXiv 双语阅读 + MIT 开源自托管”，CiteDuo 是直接对应的选择。',
+        '没有哪一款工具能在所有环节通吃：快速看单篇论文的相似文献概览可继续用 Connected Papers；需要云端收藏夹和最新论文邮件提醒可选 Litmaps 或 ResearchRabbit；免安装网页端筛表与连接选 Inciteful；如果你需要“自托管建图 + 逐跳解释两篇指定论文的关联 + arXiv 双语阅读 + MIT 开源自托管”，CiteDuo 是直接对应的选择。',
       ctaLabel: '打开 CiteDuo 论文工作台',
       ctaHref: buildAppHomeUrl('compare_cp_alternatives_zh'),
       secondaryCtaLabel: '体验双论文关联示例',
@@ -875,7 +875,7 @@ export const SITE_ARTICLES: SiteArticleSpec[] = [
           paragraphs: [
             '如果你只是偶尔点开陌生方向的一篇代表作、想 10 秒看一眼周围近似文献，Connected Papers 依然省心。',
             '如果你需要围绕一个课题连续几个月接收新发表论文推送，Litmaps 的时间轴监控更合适。',
-            '如果你正在精读多篇论文、需要反复追问“这两篇到底是什么关系”，并且希望配合自己的免费 API Key 在本机无限制建图、做笔记和导出 BibTeX，建议直接使用 CiteDuo。',
+            '如果你想在同一工作台自托管建图、区分引用和相似关系，并阅读 arXiv 论文，可以选 CiteDuo。在线建图仍受上游配额和限流约束。',
           ],
         },
       ],
@@ -999,7 +999,7 @@ export const SITE_ARTICLES: SiteArticleSpec[] = [
     category: 'docs',
     slug: 'self-hosting-citeduo',
     publishedAt: '2026-11-19',
-    updatedAt: '2026-11-21',
+    updatedAt: '2026-12-01',
     relatedIds: [
       'how-to-check-if-two-papers-are-related',
       'citeduo-vs-inciteful-literature-connector',
@@ -1007,12 +1007,12 @@ export const SITE_ARTICLES: SiteArticleSpec[] = [
     ],
     en: {
       title: 'Self-Hosting CiteDuo: Docker, Local Source, API Keys & Privacy Policies',
-      metaTitle: 'Self-Host CiteDuo: Bun + SQLite Setup',
+      metaTitle: 'Self-Host CiteDuo with Docker or Bun + SQLite',
       description:
-        'Run CiteDuo locally with Bun and SQLite: install, configure, self-host behind Nginx, and keep papers, notes, and graphs on your machine.',
+        'Run CiteDuo with Docker or Bun and SQLite. Set up persistent server storage, optional upstream API keys, and the optional AI reading assistant.',
       eyebrow: 'Documentation · Self-Hosting & Operations',
       summaryAnswer:
-        'CiteDuo runs as a single Bun process backed by one SQLite file (data/app.db) under the MIT license. Start locally in one command via Docker (ghcr.io/benbenlijie/citeduo:latest on 127.0.0.1:8787) or from source with Bun >= 1.3 and pnpm 9; no external database, Redis, or cloud account is required.',
+        'CiteDuo is MIT-licensed and runs as one Bun process with a SQLite database. Start with Docker or build from source with Bun and pnpm. No CiteDuo account, external database, or upstream API keys are required to start. Live lookups and the optional AI assistant have separate requirements.',
       ctaLabel: 'View repository & Dockerfile on GitHub',
       ctaHref: SITE_FACTS.githubRepoUrl,
       secondaryCtaLabel: 'Open live demo workspace',
@@ -1022,7 +1022,8 @@ export const SITE_ARTICLES: SiteArticleSpec[] = [
         {
           heading: 'Option 1: One-command Docker deployment',
           paragraphs: [
-            'Binding to 127.0.0.1 keeps your local instance reachable only from your own machine while persisting cached papers and graphs in a Docker volume:',
+            'This command publishes port 8787 on host loopback for local use. The named volume keeps the server database at /data/app.db across container replacement. Notes, favourites, collections, highlights, and reading progress stay in browser localStorage for the current origin, not in the Docker volume.',
+            'Open http://127.0.0.1:8787 after startup. The Docker image defaults to PAPER_CONTENT_MODE=off: the server returns abstracts and arXiv links instead of full text. The bundled Compose file instead publishes port 8787 on all interfaces and sets full. For private use, restrict the Compose port to loopback; keep full text off on shared deployments unless redistribution is permitted.',
           ],
           code: `docker run -d --name citeduo \\
   -p 127.0.0.1:8787:8787 \\
@@ -1042,20 +1043,26 @@ bun run server
 # Listening on http://127.0.0.1:8787`,
         },
         {
-          heading: 'Recommended environment settings & upstream politeness',
+          heading: 'Optional upstream API keys',
           paragraphs: [
-            'CiteDuo enforces strict upstream rate-limit floors (for example, >= 3 seconds between arXiv API requests and >= 1 second between Semantic Scholar requests) checked by automated CI tests.',
+            'The server can start without keys; for live lookups, access and quotas are set by Semantic Scholar and OpenAlex. An unavailable source can leave keyword results incomplete. A key does not remove provider limits or guarantee coverage. For Docker, pass settings as container environment variables; for a source install, use server/.env.',
           ],
           table: {
             headers: ['Variable', 'Default', 'Purpose & recommendation'],
             rows: [
-              ['SEMANTIC_SCHOLAR_API_KEY', 'unset', 'Optional free key; greatly reduces 429 rate-limits during deep graph or path crawls.'],
-              ['OPENALEX_API_KEY / CONTACT_EMAIL', 'researcher@example.com', 'Polite pool identification for OpenAlex search and related works.'],
-              ['ACCESS_TOKEN', 'unset (loopback)', 'Set a strong random token whenever exposing an instance beyond localhost.'],
-              ['PAPER_CONTENT_MODE', 'auto (full on loopback, off otherwise)', 'Controls whether the server caches/serves arXiv e-print full text; keep off on public multi-user hosts unless permitted.'],
-              ['OPENCODE_ENABLED / AI_ACCESS_TOKEN', 'enabled if token set', 'Optional AI reading agent; fails closed (503/401) when no token is configured.'],
+              ['SEMANTIC_SCHOLAR_API_KEY', 'unset', 'Uses shared anonymous access when no key is supplied; provider limits apply either way.'],
+              ['OPENALEX_API_KEY', 'unset', 'Use for live OpenAlex lookups where required by OpenAlex.'],
+              ['CONTACT_EMAIL', 'researcher@example.com', 'Identifies requests; not an API key.'],
+              ['ACCESS_TOKEN', 'unset', 'Require a strong token on a private instance exposed beyond localhost.'],
             ],
           },
+        },
+        {
+          heading: 'Optional AI reading assistant',
+          paragraphs: [
+            'The assistant needs OPENCODE_ENABLED to be on (the default), a running opencode backend (not bundled in the main image), an OpenAI-compatible model in LLM_PROVIDERS with credentials if the provider requires them, and AI_ACCESS_TOKEN or its fallback ACCESS_TOKEN. For an external opencode backend, configure OPENCODE_BASE_URL and a matching OPENCODE_SERVER_PASSWORD.',
+            'Browser translation is separate: configure a browser provider in LLM_PROVIDERS and use a browser that supports its Translator API. It does not require a model API key or opencode.',
+          ],
         },
         {
           heading: 'Sub-path mounting & public demo protection',
@@ -1073,12 +1080,12 @@ bun run server
     },
     zh: {
       title: '自托管部署 CiteDuo：Docker 一键运行、源码编译与合规配置指南',
-      metaTitle: 'CiteDuo 自托管：Bun + SQLite 部署',
+      metaTitle: 'CiteDuo 自托管：Docker 或 Bun + SQLite',
       description:
-        '用 Bun + SQLite 本地部署 CiteDuo：安装、配置、Nginx 反向代理，并把论文缓存、笔记与图谱保存在自己的机器上。',
+        '用 Docker 或 Bun + SQLite 自托管 CiteDuo，配置服务端持久化、可选上游 API Key 和可选 AI 阅读助手。',
       eyebrow: '部署文档 · 本地优先与自托管',
       summaryAnswer:
-        'CiteDuo 采用 MIT 许可证开源，整个系统仅由单个 Bun 进程与单个 SQLite 文件（data/app.db）组成，无需配置 PostgreSQL、Redis 或任何云账号。使用 Docker 一条命令即可在 127.0.0.1:8787 启动，也可以通过 Bun >= 1.3 与 pnpm 9 从源码构建运行。',
+        'CiteDuo 采用 MIT 许可证，由单个 Bun 进程和 SQLite 数据库运行。可以用 Docker 启动，也可以用 Bun 和 pnpm 从源码构建。启动不需要 CiteDuo 账号、外部数据库或上游 API Key；在线查询与可选 AI 助手有各自的要求。',
       ctaLabel: '前往 GitHub 查看源码与 Dockerfile',
       ctaHref: SITE_FACTS.githubRepoUrl,
       secondaryCtaLabel: '打开在线工作台体验',
@@ -1088,7 +1095,8 @@ bun run server
         {
           heading: '方式一：Docker 一条命令启动（推荐）',
           paragraphs: [
-            '绑定在 127.0.0.1:8787 可确保服务仅本机可访问，所有论文缓存与关系数据持久化在 citeduo-data 卷中：',
+            '这条命令把 8787 端口发布到主机回环地址，供本机访问。命名卷持久化服务端的 /data/app.db，替换容器后仍可复用。笔记、收藏、集合、高亮和阅读进度保存在当前站点来源的浏览器 localStorage 中，不在 Docker 卷里。',
+            '启动后打开 http://127.0.0.1:8787。Docker 镜像默认设置 PAPER_CONTENT_MODE=off，由服务端提供摘要和 arXiv 链接，而不是全文。仓库的 Compose 文件则把 8787 发布到所有接口，并开启 full；仅本机使用时请把 Compose 端口限制在回环地址。共享部署应关闭全文，除非所用许可允许再分发。',
           ],
           code: `docker run -d --name citeduo \\
   -p 127.0.0.1:8787:8787 \\
@@ -1108,20 +1116,26 @@ bun run server
 # 默认监听 http://127.0.0.1:8787`,
         },
         {
-          heading: '关键环境变量、上游礼貌限速与合规边界',
+          heading: '可选上游 API Key',
           paragraphs: [
-            'CiteDuo 内置并由自动化测试强制校验上游礼貌间隔（例如 arXiv API 请求间隔不少于 3 秒、Semantic Scholar 不少于 1 秒）：',
+            '服务无需 Key 即可启动。在线查询受 Semantic Scholar 和 OpenAlex 的访问规则与配额约束；任一来源不可用，都可能使关键词结果不完整。Key 不能消除上游限流或保证覆盖。Docker 通过容器环境变量传入设置，源码部署使用 server/.env。',
           ],
           table: {
             headers: ['环境变量', '默认行为', '作用与配置建议'],
             rows: [
-              ['SEMANTIC_SCHOLAR_API_KEY', '未设置', '可选免费申请；配置后能显著减少深度建图和联网寻路时的 429 限流等待。'],
-              ['OPENALEX_API_KEY / CONTACT_EMAIL', 'researcher@example.com', '用于接入 OpenAlex 礼貌池，提升跨源检索稳定性。'],
-              ['ACCESS_TOKEN', '本机默认留空', '只要通过反向代理暴露到公网或局域网，务必设置高强度随机访问口令。'],
-              ['PAPER_CONTENT_MODE', 'auto（回环为 full，其余为 off）', '控制服务端是否缓存并分发 arXiv 全文；公网多人实例默认保持 off，仅返回摘要与原文链接以遵守 arXiv 条款。'],
-              ['OPENCODE_ENABLED / AI_ACCESS_TOKEN', '无口令时自动拒绝', '可选 AI 阅读助手；未配置口令时自动关闭（Fail-closed），不会匿名消耗大模型额度。'],
+              ['SEMANTIC_SCHOLAR_API_KEY', '未设置', '无 Key 时使用共享匿名访问；有无 Key 均受上游限流。'],
+              ['OPENALEX_API_KEY', '未设置', '在线查询 OpenAlex 时，按其访问要求配置。'],
+              ['CONTACT_EMAIL', 'researcher@example.com', '标识请求来源，不能代替 API Key。'],
+              ['ACCESS_TOKEN', '未设置', '私有实例开放到本机之外时，请设置高强度随机访问口令。'],
             ],
           },
+        },
+        {
+          heading: '可选 AI 阅读助手',
+          paragraphs: [
+            '启用助手需要开启 OPENCODE_ENABLED（默认开启）、运行 opencode（主镜像不包含）、在 LLM_PROVIDERS 配置 OpenAI 兼容模型并按需提供凭据，还要设置 AI_ACCESS_TOKEN 或回退用的 ACCESS_TOKEN。连接外部 opencode 时需配置 OPENCODE_BASE_URL 和双方一致的 OPENCODE_SERVER_PASSWORD。',
+            '浏览器翻译独立于助手：在 LLM_PROVIDERS 中配置 browser 类型，并使用支持 Translator API 的浏览器。不需要模型 API Key 或 opencode。',
+          ],
         },
         {
           heading: '子路径挂载与公开体验预算保护',
@@ -1143,7 +1157,7 @@ bun run server
     category: 'guides',
     slug: 'verified-two-paper-citation-cases',
     publishedAt: '2026-11-21',
-    updatedAt: '2026-11-21',
+    updatedAt: '2026-12-01',
     relatedIds: [
       'how-to-check-if-two-papers-are-related',
       'citation-path-vs-bibliographic-coupling-vs-co-citation',
@@ -1228,7 +1242,7 @@ bun run server
         {
           heading: 'How to reproduce the three cases',
           paragraphs: [
-            'Open each site-relative deep link, then compare the typed edge badges and alternative paths with the tables above. Production paths resolve on citeduo.com after ICP clearance; the same application is currently available on watchdeep.net.',
+            'On citeduo.com, open the case CTA above or append one of the paths below to https://citeduo.com. Compare the evidence badges and alternative paths with the dated observations in the tables.',
           ],
           code: `SAM ↔ π0
 /papers/?paper=2304.02643&from=2304.02643&to=2410.24164
@@ -1341,7 +1355,7 @@ OpenVLA → RT-2
         {
           heading: '如何复现三组案例',
           paragraphs: [
-            '打开站内相对深链，对照上表的证据类型和备选路径。ICP 通过后正式域名使用 citeduo.com；当前同一应用可在 watchdeep.net 访问。',
+            '打开上方的案例按钮，或把下面任一路径接在 https://citeduo.com 后。在工作台查看证据类型和备选路径，再与表中的历史记录对照。',
           ],
           code: `SAM ↔ π0
 /papers/?paper=2304.02643&from=2304.02643&to=2410.24164
@@ -1565,7 +1579,7 @@ OpenVLA → RT-2
     category: 'compare',
     slug: 'citeduo-vs-litmaps',
     publishedAt: '2026-11-21',
-    updatedAt: '2026-11-21',
+    updatedAt: '2026-12-01',
     relatedIds: [
       'connected-papers-alternatives',
       'citeduo-vs-inciteful-literature-connector',
@@ -1606,7 +1620,7 @@ OpenVLA → RT-2
               ['New-paper monitoring', 'Monitor sends email alerts', 'Not built in'],
               ['Reference manager sync', 'Zotero sync', 'BibTeX export; pair with Zotero'],
               ['Hosting', 'Hosted cloud service', 'Self-hosted Bun + SQLite, or Docker'],
-              ['Data location', 'Your cloud account', 'Your machine'],
+              ['Data location', 'Your cloud account', 'Server cache on your instance; personal state in your browser'],
               ['Licence', 'Proprietary, free tier plus paid Pro', 'MIT, free to self-host'],
             ],
           },
@@ -1622,13 +1636,13 @@ OpenVLA → RT-2
           heading: 'Where CiteDuo is stronger',
           paragraphs: [
             'CiteDuo treats the two-paper question as a first-class problem rather than a side effect of map exploration. It returns ranked paths, labels every hop with an evidence type, penalises the weakest link, and provides structurally distinct alternatives.',
-            'It also runs as one Bun process with one SQLite file under the MIT licence, so an individual or lab can keep cached papers, notes, and graphs on their own machine with no account, and can audit the path-scoring code directly.',
+            'Under the MIT licence, you can audit the path-scoring code and self-host without a CiteDuo account. The server caches paper data and graphs in SQLite; personal notes and reading progress stay in browser localStorage.',
           ],
         },
         {
           heading: 'How to choose',
           paragraphs: [
-            'Choose Litmaps if your main loop is monitoring a field over time, sharing maps with a group, or syncing with Zotero. Choose CiteDuo if your main loop is proving or disproving a specific connection, or if you need the tool to run on your own infrastructure.',
+            'Choose Litmaps if your main loop is monitoring a field over time, sharing maps with a group, or syncing with Zotero. Choose CiteDuo if you need to examine the evidence for a specific connection, or if you need the tool to run on your own infrastructure.',
             'Running both is reasonable: use Litmaps to maintain the neighbourhood and CiteDuo when a specific pair needs an evidence chain you can defend in writing.',
           ],
         },
@@ -1650,7 +1664,7 @@ OpenVLA → RT-2
       ctaLabel: '在 CiteDuo 里试一条双论文路径',
       ctaHref: buildAppPairUrl(pairSamPi0),
       secondaryCtaLabel: '阅读自托管指南',
-      secondaryCtaHref: '/docs/self-hosting-citeduo',
+      secondaryCtaHref: '/zh/docs/self-hosting-citeduo',
       faq: FAQ.litmaps.zh,
       sections: [
         {
@@ -1674,7 +1688,7 @@ OpenVLA → RT-2
               ['新论文监控', 'Monitor 邮件提醒', '不内置'],
               ['文献管理器同步', 'Zotero 同步', 'BibTeX 导出，可配合 Zotero'],
               ['托管方式', '云端托管服务', 'Bun + SQLite 自托管，或 Docker'],
-              ['数据位置', '你的云账号', '你自己的机器'],
+              ['数据位置', '你的云账号', '服务端缓存留在实例，个人数据留在浏览器'],
               ['许可证', '专有软件，免费版 + 付费 Pro', 'MIT，自托管免费'],
             ],
           },
@@ -1690,13 +1704,13 @@ OpenVLA → RT-2
           heading: 'CiteDuo 更强的地方',
           paragraphs: [
             'CiteDuo 把双论文问题当作一等公民，而不是地图探索的副产品。它返回排序路径，为每一跳标注证据类型，按最弱一跳降权，并给出结构上不同的备选路线。',
-            '它还以单个 Bun 进程加单个 SQLite 文件运行，MIT 许可证，个人或实验室可以把论文缓存、笔记和图谱留在自己的机器上，无需账号，也可以直接审阅路径评分代码。',
+            'CiteDuo 采用 MIT 许可证，无需 CiteDuo 账号即可自托管，也可以审阅路径评分代码。服务端在 SQLite 里缓存论文数据和图谱；个人笔记与阅读进度留在浏览器 localStorage。',
           ],
         },
         {
           heading: '如何选择',
           paragraphs: [
-            '如果你的主要循环是长期跟踪一个领域、与团队共享地图或同步 Zotero，选 Litmaps。如果你的主要循环是论证或证伪某一条具体关联，或者需要工具跑在自己的基础设施上，选 CiteDuo。',
+            '如果你的主要循环是长期跟踪一个领域、与团队共享地图或同步 Zotero，选 Litmaps。如果你需要核查某条具体关联的证据，或者需要工具跑在自己的基础设施上，选 CiteDuo。',
             '两者同时使用也合理：用 Litmaps 维护邻域，用 CiteDuo 在某一对论文需要可写进论文的证据链时做精确分析。',
           ],
         },

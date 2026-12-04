@@ -107,8 +107,8 @@ export const HOME_COPY: Record<SiteLocale, HomePageCopy> = {
         body: `Paths are scored by both average and weakest hop confidence over up to ${SITE_FACTS.searchLimits.maxHops} hops, returning up to ${SITE_FACTS.searchLimits.maxPaths} structurally distinct routes by banning interior nodes.`,
       },
       {
-        title: 'Local-first single process',
-        body: `One Bun server and one SQLite file (${SITE_FACTS.runtime.database}). Cached papers, edges, graph layouts, notes, and collections stay on your machine.`,
+        title: 'Server and browser storage',
+        body: 'The Bun server caches papers, relationships, and graphs in SQLite. Notes, favourites, collections, and reading progress stay in browser localStorage for the current site origin.',
       },
       {
         title: 'Clear licensing and privacy boundaries',
@@ -131,9 +131,9 @@ export const HOME_COPY: Record<SiteLocale, HomePageCopy> = {
     limitsHeading: 'Known limitations & honest constraints',
     limits: [
       `Live connection search is bounded (${SITE_FACTS.searchLimits.maxExpansions} upstream expansion batches, ${SITE_FACTS.searchLimits.maxExecutionSeconds}s wall-clock cap) so queries finish predictably; very distant paths can be missed unless intermediate neighbourhoods are cached.`,
-      'Public demo has a daily visitor and request budget and returns HTTP 429 once exhausted; self-host locally with Docker or Bun for unlimited queries.',
-      'In-app full-text reading only covers arXiv/ar5iv papers and defaults to abstract-only on non-loopback hosts unless the operator explicitly enables PAPER_CONTENT_MODE=full.',
-      'AI reading assistant is optional, disabled unless an operator configures opencode + AI_ACCESS_TOKEN, and never required for graph or path analysis.',
+      'The public demo returns HTTP 429 when it reaches its daily visitor or request cap. A self-hosted instance still depends on upstream coverage, access, and rate limits.',
+      'Server-side full text is limited to available arXiv/ar5iv content. With PAPER_CONTENT_MODE=off, the server returns abstracts and links rather than full text.',
+      'The optional AI assistant needs opencode, a configured OpenAI-compatible model, and an AI or instance access token. Graph and path analysis do not require it.',
     ],
     faq: [
       {
@@ -229,8 +229,8 @@ export const HOME_COPY: Record<SiteLocale, HomePageCopy> = {
         body: `在最多 ${SITE_FACTS.searchLimits.maxHops} 跳范围内同时惩罚薄弱环节与冗长跳数，并通过屏蔽中间节点额外寻找最多 ${SITE_FACTS.searchLimits.maxPaths} 条结构不同的路线。`,
       },
       {
-        title: '单进程 + 单文件本地优先架构',
-        body: `单个 Bun 进程加单个 SQLite 文件（${SITE_FACTS.runtime.database}），缓存的论文、关系边、图布局、笔记与收藏全部留在本地。`,
+        title: '服务端与浏览器分开存储',
+        body: 'Bun 服务端用 SQLite 缓存论文、引文关系和图谱。笔记、收藏、集合和阅读进度留在当前站点来源的浏览器 localStorage 中。',
       },
       {
         title: '清晰的条款合规与隐私边界',
@@ -253,9 +253,9 @@ export const HOME_COPY: Record<SiteLocale, HomePageCopy> = {
     limitsHeading: '已知限制与客观边界',
     limits: [
       `实时联网路径扩展设有明确上限（最多 ${SITE_FACTS.searchLimits.maxExpansions} 轮批量扩展、单次上限 ${SITE_FACTS.searchLimits.maxExecutionSeconds} 秒），跨度极大的冷门链路在未缓存中间邻域时可能无法一次命中。`,
-      '在线公开体验站设有每日访客与请求预算，超限后返回友好的 HTTP 429；用 Docker 或源码在本地运行即可无限制使用。',
-      '应用内全文阅读仅面向 arXiv / ar5iv 论文，且公网实例默认只展示摘要与原文链接，除非运维者在确认许可后显式开启 PAPER_CONTENT_MODE=full。',
-      'AI 阅读助手属于可选增强（需配置 opencode 与 AI_ACCESS_TOKEN），未启用时完全不影响搜索、建图与双论文路径分析。',
+      '公开体验站达到每日访客或请求上限后返回 HTTP 429。自托管仍受上游覆盖范围、访问规则和限流约束。',
+      '服务端全文仅涵盖可获取的 arXiv/ar5iv 内容。设置 PAPER_CONTENT_MODE=off 时，服务端只返回摘要和原文链接，不提供全文。',
+      '可选 AI 阅读助手需要 opencode、已配置的 OpenAI 兼容模型，以及 AI 口令或实例访问口令。建图和双论文路径分析不依赖它。',
     ],
     faq: [
       {

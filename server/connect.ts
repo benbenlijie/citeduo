@@ -147,14 +147,15 @@ export interface ConnectionSignals {
 }
 
 export interface ConnectStats {
-  /** Live batch fetches actually performed. */
+  /** Count of expanded nodes, including the two endpoints. */
   expanded: number
   nodes: number
   edges: number
   elapsedMs: number
   source: 'local' | 'live'
   truncated: boolean
-  /** The upstream API could not be reached, so this answer is cache-only. */
+  deadlineExceeded: boolean
+  /** Some upstream data was unavailable. Other portions may have succeeded. */
   upstreamUnavailable: boolean
 }
 
@@ -175,7 +176,7 @@ export interface ConnectOptions {
   maxHops?: number
   maxPaths?: number
   maxExecutionMs?: number
-  /** false = offline, only walk relations already in SQLite. */
+  /** false = do not fetch citing lists or expand beyond endpoint references. */
   live?: boolean
   /** Override the SQLite handle (tests use an in-memory database). */
   db?: Database
@@ -208,7 +209,7 @@ function localCiters(root: string, edges: readonly PathEdge[]): PartialPaper[] {
   const seen = new Set<string>()
   const out: PartialPaper[] = []
   for (const e of edges) {
-    if (e.to !== root || e.from === root || seen.has(e.from)) continue
+    if ((e.type !== 'reference' && e.type !== 'citation') || e.to !== root || e.from === root || seen.has(e.from)) continue
     seen.add(e.from)
     out.push({ paperId: e.from })
   }
@@ -242,21 +243,35 @@ export async function findConnection(
   const live = cfg.localOnly ? false : (opts.live ?? true)
   const semanticMinSim = cfg.semanticMinSim
   const dbIn = opts.db ?? defaultDb
-  const started = Date.now()
-
+  const started = performance.now()
+  const signal = AbortSignal.timeout(Math.max(0, Math.trunc(maxExecutionMs)))
+  const expired = () => signal.aborted || performance.now() - started >= maxExecutionMs
+  let upstreamUnavailable = false
+  const noteUnavailable = (error: unknown) => {
+    if (!expired() && !isUpstreamAnswer(error)) upstreamUnavailable = true
+  }
+  const resolve = async (id: string) => {
+    try {
+      return await toS2Input(id, signal)
+    } catch (error) {
+      if (expired() || getPaper(id, dbIn)) {
+        noteUnavailable(error)
+        return id
+      }
+      throw error
+    }
+  }
   const tResolve = Date.now()
-  const [fromPath, toPath] = await Promise.all([toS2Input(fromId), toS2Input(toId)])
+  const [fromPath, toPath] = await Promise.all([resolve(fromId), resolve(toId)])
   trace('resolve', tResolve)
 
-  // Fetching the endpoints is best-effort: local-first means a rate limit or an
-  // outage degrades to cached knowledge instead of failing the whole request.
-  let upstreamUnavailable = false
+  // Fetching the endpoints is best-effort. Preserve cached evidence on failure.
   let fetched: (S2Paper | null)[] = [null, null]
   const tEndpoints = Date.now()
   try {
-    fetched = await getPapersBatch([fromPath, toPath])
-  } catch (e) {
-    upstreamUnavailable = !isUpstreamAnswer(e)
+    if (!expired()) fetched = await getPapersBatch([fromPath, toPath], signal)
+  } catch (error) {
+    noteUnavailable(error)
   }
   trace('endpoint fetch', tEndpoints)
   const fromPaper = fetched[0] ?? getPaper(fromPath, dbIn) ?? getPaper(fromId, dbIn)
@@ -264,13 +279,11 @@ export async function findConnection(
   // A rate-limited upstream with nothing cached is not "no such paper": saying so
   // sends the user hunting for a typo that is not there.
   const missing = (side: string): ApiError =>
-    upstreamUnavailable && live
-      ? new ApiError(
-          'UPSTREAM_FAILED',
-          `上游 Semantic Scholar 暂时限流或超时，本地也没有${side}的缓存，请稍后重试`,
-          503,
-        )
-      : new ApiError('PAPER_NOT_FOUND', `找不到${side}`, 404)
+    expired()
+      ? new ApiError('CONNECT_TIMEOUT', `查询超时，未能确认${side}，请稍后重试`, 504)
+      : upstreamUnavailable
+        ? new ApiError('UPSTREAM_FAILED', `上游暂时不可用，本地也没有${side}的缓存，请稍后重试`, 503)
+        : new ApiError('PAPER_NOT_FOUND', `找不到${side}`, 404)
   if (!fromPaper?.paperId) throw missing('起点论文')
   if (!toPaper?.paperId) throw missing('终点论文')
 
@@ -315,10 +328,19 @@ export async function findConnection(
   // The citing side is a capped request of its own now, so a paper with 100k
   // citations does not drag 1000 rows through every batch. Offline it is read
   // from the local edges instead, which is what local-first means here.
+  const fetchCiters = async (id: string): Promise<PartialPaper[]> => {
+    if (live && !expired()) {
+      try {
+        return await getCitingPaperList(id, cfg.citeLimit, signal)
+      } catch (error) {
+        noteUnavailable(error)
+      }
+    }
+    return localCiters(id, edges).slice(0, cfg.citeLimit)
+  }
   const tCites = Date.now()
-  const [fromCites, toCites] = live
-    ? await Promise.all([getCitingPaperList(rootFrom, cfg.citeLimit), getCitingPaperList(rootTo, cfg.citeLimit)])
-    : [localCiters(rootFrom, edges), localCiters(rootTo, edges)]
+  const fromCiting = fetchCiters(rootFrom)
+  const [fromCites, toCites] = await Promise.all([fromCiting, rootFrom === rootTo ? fromCiting : fetchCiters(rootTo)])
   // `absorb` reads `p.citations`; keep that one code path working.
   fromPaper.citations = fromCites
   toPaper.citations = toCites
@@ -352,6 +374,16 @@ export async function findConnection(
     return discovered
   }
 
+  // The neighbor cap bounds expansion, not evidence we already have about
+  // these exact two endpoints. Shared/popular references can otherwise fill
+  // the cap and hide a valid direct citation behind a two-hop result.
+  if (fromRefs.some((r) => r.paperId === rootTo)) {
+    addEdge({ from: rootFrom, to: rootTo, type: 'reference', weight: 1 })
+  }
+  if (toRefs.some((r) => r.paperId === rootFrom)) {
+    addEdge({ from: rootTo, to: rootFrom, type: 'reference', weight: 1 })
+  }
+
   const toRefSet = new Set(toRefs.map((r) => r.paperId))
   const fromRefSet = new Set(fromRefs.map((r) => r.paperId))
   let frontier = [
@@ -376,20 +408,25 @@ export async function findConnection(
 
   let paths = search()
   let liveUsed = false
+  let expansionLimited = false
 
   // ── 3. Snowball outward from both endpoints until the budget runs out. ────
   if (!paths.length && live && rootFrom !== rootTo) {
     const discovered = new Set<string>(expanded)
     let batches = 0
-    while (batches < maxExpansions && Date.now() - started < maxExecutionMs) {
+    while (!expired()) {
       const batch = pickFrontier(frontier, discovered, Math.min(batchSize, frontierLimit))
       if (!batch.length) break
+      if (batches >= maxExpansions) {
+        expansionLimited = true
+        break
+      }
       batch.forEach((id) => discovered.add(id))
       let fetchedBatch: (S2Paper | null)[]
       try {
-        fetchedBatch = await getPapersBatch(batch)
-      } catch {
-        // Upstream is best-effort: whatever we already collected still stands.
+        fetchedBatch = await getPapersBatch(batch, signal)
+      } catch (error) {
+        noteUnavailable(error)
         break
       }
       batches++
@@ -404,7 +441,7 @@ export async function findConnection(
       const citingLists = new Map<string, PartialPaper[]>()
       await Promise.all(
         fetchedBatch.slice(0, CITE_FETCH_PER_EXPANSION).map(async (p) => {
-          if (p?.paperId) citingLists.set(p.paperId, await getCitingPaperList(p.paperId, cfg.citeLimit))
+          if (p?.paperId) citingLists.set(p.paperId, await fetchCiters(p.paperId))
         }),
       )
       for (const p of fetchedBatch) {
@@ -412,7 +449,7 @@ export async function findConnection(
         p.citations = citingLists.get(p.paperId) ?? []
         remember(p, 2)
         try {
-          upsertPaper(p, dbIn)
+          if (!expired()) upsertPaper(p, dbIn)
         } catch {
           // persistence is best-effort
         }
@@ -426,7 +463,12 @@ export async function findConnection(
 
   // ── 4. Similarity fallback when no structural route exists. ───────────────
   const tVectors = Date.now()
-  const vectors = await loadVectors([rootFrom, rootTo], dbIn)
+  // Keep cached similarity signals, but don't make a confirmed path wait for
+  // an optional remote embedding. A no-path search can use the remaining time.
+  const vectorIds = [...new Set([rootFrom, rootTo])]
+  const vectors = paths.length || rootFrom === rootTo || expired()
+    ? getEmbeddings(vectorIds, dbIn)
+    : await loadVectors(vectorIds, dbIn, signal, noteUnavailable)
   trace('embeddings', tVectors)
   const vecFrom = vectors.get(rootFrom)
   const vecTo = vectors.get(rootTo)
@@ -478,8 +520,20 @@ export async function findConnection(
   const best = structural[0] ?? (semanticPath ? materialize(semanticPath) : null)
   const alternatives = structural.slice(1)
 
+  // Save the fetched endpoints (including aliases and references), not just
+  // the ID-only stubs that edge persistence would otherwise create. A later
+  // arXiv/DOI lookup needs these rows when the upstream is unavailable.
+  for (const p of fetched) {
+    if (expired()) break
+    if (!p?.paperId) continue
+    try {
+      upsertPaper(p, dbIn)
+    } catch {
+      // persistence is best-effort
+    }
+  }
   // Persist what we learned so the next query is cheaper (best-effort).
-  persistLearned(edges, nodes, dbIn)
+  if (!expired()) persistLearned(edges, nodes, dbIn)
 
   const signals: ConnectionSignals = {
     sharedReferences: sharedRefIds.filter((id): id is string => typeof id === 'string' && id.length > 0).map((id) => nodeOf(id, nodes)),
@@ -495,6 +549,7 @@ export async function findConnection(
     ),
   }
 
+  const deadlineExceeded = expired()
   return {
     from: nodes.get(rootFrom)!,
     to: nodes.get(rootTo)!,
@@ -506,9 +561,10 @@ export async function findConnection(
       expanded: expanded.size,
       nodes: nodes.size,
       edges: edges.length,
-      elapsedMs: Date.now() - started,
+      elapsedMs: Math.round(performance.now() - started),
       source: liveUsed ? 'live' : 'local',
-      truncated: liveUsed && !paths.length && Date.now() - started >= maxExecutionMs,
+      truncated: deadlineExceeded || expansionLimited,
+      deadlineExceeded,
       upstreamUnavailable,
     },
   }
@@ -534,12 +590,14 @@ function nodeOf(id: string, nodes: Map<string, GraphNode>): GraphNode {
 }
 
 /** Cached SPECTER2 vectors, fetching only what is missing (single attempt). */
-async function loadVectors(ids: string[], dbIn: Database): Promise<Map<string, number[]>> {
+async function loadVectors(
+  ids: string[], dbIn: Database, signal: AbortSignal, noteUnavailable: (error: unknown) => void,
+): Promise<Map<string, number[]>> {
   const vectors = getEmbeddings(ids, dbIn)
   const missing = ids.filter((id) => !vectors.has(id))
   if (!missing.length) return vectors
   try {
-    const fetched = await getEmbeddingsBatch(missing)
+    const fetched = await getEmbeddingsBatch(missing, signal)
     for (const [id, vector] of fetched) {
       vectors.set(id, vector)
       try {
@@ -548,8 +606,8 @@ async function loadVectors(ids: string[], dbIn: Database): Promise<Map<string, n
         // cache write is best-effort
       }
     }
-  } catch {
-    // similarity is optional
+  } catch (error) {
+    noteUnavailable(error)
   }
   return vectors
 }

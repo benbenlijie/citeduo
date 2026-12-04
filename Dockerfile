@@ -11,7 +11,8 @@ RUN pnpm install --frozen-lockfile
 COPY academic-paper-explorer/ ./
 # Serving from a sub-path? docker build --build-arg VITE_BASE=/papers/
 ARG VITE_BASE=/
-ENV VITE_BASE=${VITE_BASE}
+ARG VITE_ANALYTICS_ENABLED=1
+ENV VITE_BASE=${VITE_BASE} VITE_ANALYTICS_ENABLED=${VITE_ANALYTICS_ENABLED}
 RUN pnpm build
 
 # ---- runtime: one Bun process serving the API, the static build and SQLite ----
@@ -34,6 +35,7 @@ COPY package.json bun.lock ./
 RUN bun install --frozen-lockfile --production
 
 COPY server/ ./server/
+COPY academic-paper-explorer/src/lib/growth.ts ./academic-paper-explorer/src/lib/growth.ts
 COPY --from=web /build/dist ./academic-paper-explorer/dist
 
 RUN mkdir -p /data && chown -R bun:bun /data /app

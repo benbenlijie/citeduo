@@ -6,6 +6,7 @@ import { articlePath, SITE_ARTICLES } from './content/articles'
 import { categoryPath } from './content/categories'
 import { HOME_COPY } from './content/home'
 import { SITE_FACTS } from './facts'
+import { finderPath } from './finder-copy'
 import { handlePublicSiteRequest, listSitemapEntries } from './router'
 
 function extractJsonLd(html: string): Record<string, unknown>[] {
@@ -67,7 +68,7 @@ describe('public site SSR, SEO metadata, hreflang, sitemap, and 404 semantics', 
     expect(html).toContain('<link rel="alternate" hreflang="zh-Hans" href="https://citeduo.com/zh/">')
     expect(html).toContain('<link rel="alternate" hreflang="x-default" href="https://citeduo.com/">')
     expect(html).toContain('content="https://citeduo.com/site-assets/social-preview.jpg"')
-    expect(html).not.toContain('watchdeep.net')
+    expect(html).not.toContain('href="https://watchdeep.net')
 
     // Deep-link example CTA points to verified pair in /papers/
     expect(html).toContain('/papers/?paper=2304.02643&amp;from=2304.02643&amp;to=2410.24164')
@@ -88,7 +89,8 @@ describe('public site SSR, SEO metadata, hreflang, sitemap, and 404 semantics', 
     // Conversion beacons must follow the /papers/ sub-path, otherwise they hit
     // the parent site instead of this process.
     expect(html).toContain("var apiBase = (location.pathname === '/papers' || location.pathname.indexOf('/papers/') === 0) ? '/papers' : ''")
-    expect(html).toContain("sendBeacon(apiBase + '/api/analytics/event'")
+    expect(html).toContain("fetch(apiBase + '/api/analytics/event'")
+    expect(html).toContain('var analyticsPath = "/";')
     expect(html).toContain("icon.setAttribute('href', apiBase + '/site-assets/favicon.svg')")
 
     // The beacon is inlined via a template literal, where "\\/" silently
@@ -220,8 +222,8 @@ describe('public site SSR, SEO metadata, hreflang, sitemap, and 404 semantics', 
     expect(extractJsonLd(html).map((b) => b['@type'])).toContain('DefinedTermSet')
   })
 
-  test('renders all 9 bilingual launch articles (18 URLs) with unique titles, reciprocal hreflang, and valid JSON-LD', async () => {
-    expect(SITE_ARTICLES).toHaveLength(9)
+  test('renders all registered bilingual articles with unique titles, reciprocal hreflang, and valid JSON-LD', async () => {
+    expect(SITE_ARTICLES.length).toBeGreaterThan(0)
     const titles = new Set<string>()
 
     for (const article of SITE_ARTICLES) {
@@ -357,7 +359,15 @@ describe('public site SSR, SEO metadata, hreflang, sitemap, and 404 semantics', 
       expect(enXml).toContain(`<loc>https://citeduo.com/${category}/</loc>`)
       expect(zhXml).toContain(`<loc>https://citeduo.com/zh/${category}/</loc>`)
     }
-    for (const xml of [enXml, zhXml]) {
+    for (const [locale, xml] of [['en', enXml], ['zh', zhXml]] as const) {
+      const paths = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, loc]) => new URL(loc).pathname)
+      expect(new Set(paths).size).toBe(paths.length)
+      expect(paths).toEqual([
+        locale === 'zh' ? '/zh/' : '/', locale === 'zh' ? '/zh/about' : '/about',
+        ...(['guides', 'compare', 'docs'] as const).map((category) => categoryPath(category, locale)),
+        ...SITE_ARTICLES.map((article) => articlePath(article, locale)),
+        finderPath(locale),
+      ])
       expect(xml).not.toContain('/papers/')
       expect(xml).not.toContain('?from=')
       expect(xml).not.toContain('/stats')

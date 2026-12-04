@@ -6,7 +6,7 @@ import type { NetworkData, Paper, PaperConnection, PaperDetails, PaperLineage } 
 import { API_BASE } from '../lib/apiBase'
 
 export class ApiError extends Error {
-  constructor(public code: string, message: string) { super(message) }
+  constructor(public code: string, message: string, public status?: number) { super(message) }
 }
 
 const MESSAGES: Record<string, string> = {
@@ -26,12 +26,13 @@ async function request(path: string, body?: unknown): Promise<any> {
     body: body === undefined ? undefined : JSON.stringify(body),
   })
   const text = await res.text()
-  const data = text ? JSON.parse(text) : {}
   if (!res.ok) {
+    let data
+    try { data = JSON.parse(text) } catch { /* A proxy may return HTML. */ }
     const code = data?.error?.code ?? 'INTERNAL_SERVER_ERROR'
-    throw new ApiError(code, MESSAGES[code] ?? data?.error?.message ?? '请求失败')
+    throw new ApiError(code, MESSAGES[code] ?? data?.error?.message ?? '请求失败', res.status)
   }
-  return data
+  return text ? JSON.parse(text) : {}
 }
 
 /**

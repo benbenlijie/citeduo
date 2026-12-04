@@ -1,3 +1,4 @@
+import { withAbort } from './abort'
 import { config } from './config'
 import { withRetry } from './retry'
 import { createLimiter } from './rateLimit'
@@ -11,7 +12,7 @@ function keyed(url: string): string {
 
 /** Rate-limited, key-augmented OpenAlex fetch. */
 function oaFetch(url: string, init?: RequestInit): Promise<Response> {
-  return limiter(() => fetch(keyed(url), init))
+  return limiter(() => fetch(keyed(url), init), init?.signal ?? undefined)
 }
 
 const ua = () => `CiteDuo/0.1.0 (+https://github.com/benbenlijie/citeduo) (mailto:${config.s2.contactEmail})`
@@ -45,13 +46,14 @@ export async function getByDoi(doi: string): Promise<any | null> {
 
 export async function getWorkByOpenAlexId(
   id: string,
+  signal?: AbortSignal,
 ): Promise<{ doi?: string; title?: string; arxivId?: string } | null> {
   const m = String(id).match(/(W\d+)/)
   if (!m) return null
   const url = `${config.openalex.base}/works/${m[1]}?select=id,doi,title,ids,primary_location&mailto=${mailto()}`
-  const res = await oaFetch(url, { headers: { 'User-Agent': ua() } })
+  const res = await oaFetch(url, { headers: { 'User-Agent': ua() }, signal })
   if (!res.ok) return null
-  const w = (await res.json()) as any
+  const w = (await withAbort(res.json(), signal)) as any
   if (!w) return null
 
   const rawDoi: string | undefined = w.doi ?? undefined

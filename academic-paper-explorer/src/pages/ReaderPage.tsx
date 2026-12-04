@@ -1,10 +1,14 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import * as Dialog from '@radix-ui/react-dialog'
 import {
   AlertTriangle,
   ArrowLeft,
+  BookOpen,
+  Crosshair,
   ExternalLink,
   FileText,
+  GitFork,
   ListTree,
   Loader2,
   Languages,
@@ -36,6 +40,9 @@ import { apiUrl } from '../lib/apiBase'
 import { fetchProviders, getCachedTranslation, prepareBrowserTranslator, translate, type PublicProvider } from '../lib/translator'
 import { createTranslationQueue } from '../lib/translationQueue'
 import AiAssistantPanel from '../components/AiAssistantPanel'
+import ReaderEvidenceMap from '../components/ReaderEvidenceMap'
+import { clearEvidenceFocus, evidenceHtmlUrl, findEvidenceExample, jumpToEvidence, type EvidenceView } from '../lib/readerEvidence'
+import type { EvidenceBranchId, EvidenceSource } from '../lib/readerEvidenceExamples'
 import { ThemeToggle } from '../components/ThemeToggle'
 import {
   ResizableHandle,
@@ -93,6 +100,8 @@ const ReaderPage: React.FC = () => {
   const { arxivId } = useParams<{ arxivId: string }>()
   const [searchParams] = useSearchParams()
   const readingKey = searchParams.get('pid') || arxivId || ''
+  const evidenceExample = findEvidenceExample(arxivId)
+  const requestedEvidenceView = searchParams.get('evidence') === 'list' ? 'list' : 'map'
   const readingEntry = useReadingStore((s) => s.entries[readingKey])
   const setReadingStatus = useReadingStore((s) => s.setStatus)
   const navigate = useNavigate()
@@ -134,6 +143,12 @@ const ReaderPage: React.FC = () => {
 
   const [aiOpen, setAiOpen] = useState(false)
   const [outlineOpen, setOutlineOpen] = useState(false)
+  const [evidenceOpen, setEvidenceOpen] = useState(false)
+  const [showOutline, setShowOutline] = useState(false)
+  const [activeEvidence, setActiveEvidence] = useState<EvidenceSource | null>(null)
+  const [evidenceView, setEvidenceView] = useState<EvidenceView>(requestedEvidenceView)
+  const [evidenceBranch, setEvidenceBranch] = useState<EvidenceBranchId>('results')
+  const [verifiedHtml, setVerifiedHtml] = useState(false)
   const [wideReader, setWideReader] = useState<boolean>(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return true
     return window.matchMedia('(min-width: 1024px)').matches
@@ -157,6 +172,13 @@ const ReaderPage: React.FC = () => {
     return () => mql.removeEventListener('change', update)
   }, [])
 
+  useEffect(() => setEvidenceView(requestedEvidenceView), [requestedEvidenceView])
+  useEffect(() => {
+    setEvidenceBranch('results')
+    setShowOutline(false)
+    setEvidenceOpen(false)
+  }, [evidenceExample])
+
   useEffect(() => {
     if (!arxivId) {
       setStatus('error')
@@ -172,6 +194,8 @@ const ReaderPage: React.FC = () => {
     setWithheld(false)
     setPdfMode(false)
     setOutlineOpen(false)
+    setActiveEvidence(null)
+    setVerifiedHtml(false)
     setTranslated(false)
     setTranslateError(null)
     setProgress({ done: 0, total: 0 })
@@ -183,8 +207,9 @@ const ReaderPage: React.FC = () => {
     scrollAbortRef.current?.abort()
     scrollAbortRef.current = null
 
-    const showReady = (raw: string, from: PaperSource) => {
-      const clean = sanitizeArticleHtml(raw)
+    const showReady = (raw: string, from: PaperSource, pinned = false) => {
+      const clean = sanitizeArticleHtml(raw, { hidePublisherChrome: pinned })
+      setVerifiedHtml(pinned)
       setHtml(clean)
       setOutline(extractOutline(clean))
       setSource(from)
@@ -195,10 +220,12 @@ const ReaderPage: React.FC = () => {
       // 1) arXiv's own HTML build: full fidelity (figures, math, LaTeXML DOM).
       let htmlError: unknown
       try {
-        const res = await fetchWithTimeout(arxivHtmlUrl(arxivId), HTML_TIMEOUT_MS, ctrl.signal)
+        // Trial notes are tied to one version. Ordinary papers retain the existing reader behavior.
+        const htmlUrl = evidenceExample ? evidenceHtmlUrl(evidenceExample) : arxivHtmlUrl(arxivId)
+        const res = await fetchWithTimeout(htmlUrl, HTML_TIMEOUT_MS, ctrl.signal)
         if (!res.ok) throw new HttpError(res.status)
         const raw = await res.text()
-        if (!cancelled) showReady(raw, 'html')
+        if (!cancelled) showReady(raw, 'html', Boolean(evidenceExample && res.url === htmlUrl))
         return
       } catch (e) {
         htmlError = e
@@ -233,7 +260,7 @@ const ReaderPage: React.FC = () => {
       cancelled = true
       ctrl.abort()
     }
-  }, [arxivId, reloadKey])
+  }, [arxivId, evidenceExample, reloadKey])
 
   const retry = useCallback((fresh: boolean) => {
     refreshRef.current = fresh
@@ -265,9 +292,27 @@ const ReaderPage: React.FC = () => {
     }
   }, [status, readingKey])
 
-  const jumpTo = useCallback((id: string) => {
-    frameRef.current?.contentDocument?.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  const dismissEvidence = useCallback(() => {
+    const doc = frameRef.current?.contentDocument
+    if (doc) clearEvidenceFocus(doc)
+    setActiveEvidence(null)
   }, [])
+
+  const jumpTo = useCallback((id: string) => {
+    dismissEvidence()
+    const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    frameRef.current?.contentDocument?.getElementById(id)?.scrollIntoView({ behavior: reducedMotion ? 'instant' : 'smooth', block: 'start' })
+  }, [dismissEvidence])
+
+  const openEvidence = useCallback((target: EvidenceSource) => {
+    const doc = frameRef.current?.contentDocument
+    if (!verifiedHtml || !doc) return false
+    ensureReaderStyle(doc)
+    if (!jumpToEvidence(doc, target)) return false
+    setActiveEvidence(target)
+    setEvidenceOpen(false)
+    return true
+  }, [verifiedHtml])
 
   const handleFrameLoad = useCallback(() => {
     const doc = frameRef.current?.contentDocument
@@ -545,8 +590,22 @@ const ReaderPage: React.FC = () => {
     scrollAbortRef.current = null
   }, [])
 
-  const abs = arxivId ? arxivAbsUrl(arxivId) : '#'
-  const pdf = arxivId ? arxivPdfUrl(arxivId) : '#'
+  const sourceId = evidenceExample?.version ?? arxivId
+  const abs = sourceId ? arxivAbsUrl(sourceId) : '#'
+  const pdf = sourceId ? arxivPdfUrl(sourceId) : '#'
+  const evidencePanel = evidenceExample && (
+    <ReaderEvidenceMap
+      key={evidenceExample.version}
+      example={evidenceExample}
+      view={evidenceView}
+      branchId={evidenceBranch}
+      activeSource={activeEvidence}
+      sourceState={verifiedHtml && status === 'ready' ? 'reader' : status === 'loading' ? 'loading' : 'external'}
+      onViewChange={setEvidenceView}
+      onBranchChange={setEvidenceBranch}
+      onJump={openEvidence}
+    />
+  )
   const noProviders = providersReady && providers.length === 0
   const notice = withheld ? withheldNotice() : sourceNotice(source)
   const outlineList =
@@ -581,7 +640,7 @@ const ReaderPage: React.FC = () => {
   )
 
   return (
-    <div className="flex h-screen flex-col overflow-hidden bg-gray-900 text-white">
+    <div className="flex h-screen h-[100dvh] flex-col overflow-hidden bg-gray-900 text-white">
       <header className="flex flex-wrap items-center gap-2 border-b border-gray-700 bg-gray-800 px-3 py-2 lg:px-4">
         <div className="flex min-w-0 flex-1 items-center gap-2">
           <button
@@ -591,7 +650,12 @@ const ReaderPage: React.FC = () => {
           >
             <ArrowLeft className="h-4 w-4" /> 返回
           </button>
-          <span className="truncate text-sm text-gray-300">arXiv:{arxivId}</span>
+          {evidenceExample ? (
+            <div className="min-w-0 flex-1 border-l border-gray-700 pl-2.5 sm:pl-3" title={evidenceExample.title}>
+              <h1 className="truncate text-sm font-semibold">{evidenceExample.title}</h1>
+              <p className="hidden truncate text-xs text-gray-400 sm:block">论文阅读 · arXiv:{sourceId}</p>
+            </div>
+          ) : <span className="truncate text-sm text-gray-300">arXiv:{sourceId}</span>}
           <div className="ml-auto flex shrink-0 items-center gap-1">
             <button
               type="button"
@@ -630,15 +694,35 @@ const ReaderPage: React.FC = () => {
             <ThemeToggle />
           </div>
         </div>
+        {!wideReader && evidenceExample && (
+          <div className="evidence-surface evidence-nav w-full rounded-lg !border-b-0 !p-0.5" role="group" aria-label="论文导航方式">
+            <Dialog.Root open={evidenceOpen} onOpenChange={setEvidenceOpen}>
+              <Dialog.Trigger asChild>
+                <button type="button" className="!bg-[var(--ev-tint)] !font-semibold !text-[var(--ev-accent)]">
+                  <GitFork size={16} aria-hidden="true" />证据速览
+                </button>
+              </Dialog.Trigger>
+              <Dialog.Portal>
+                <Dialog.Overlay className="fixed inset-0 z-40 bg-black/60" />
+                <Dialog.Content className="evidence-surface evidence-sheet fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[85dvh] max-w-xl flex-col">
+                  <div className="evidence-sheet-header flex shrink-0 items-center justify-between gap-2">
+                    <Dialog.Title className="flex items-center gap-2 text-base font-semibold"><BookOpen size={17} aria-hidden="true" />证据速览</Dialog.Title>
+                    <Dialog.Close className="grid h-11 w-11 place-items-center rounded-lg" aria-label="关闭证据速览">
+                      <X className="h-5 w-5" aria-hidden="true" />
+                    </Dialog.Close>
+                  </div>
+                  <Dialog.Description className="sr-only">切换分支查看数值与对照组，点出处定位正文。</Dialog.Description>
+                  <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-4 pt-3 sm:px-4">{evidencePanel}</div>
+                </Dialog.Content>
+              </Dialog.Portal>
+            </Dialog.Root>
+            <button type="button" aria-expanded={outlineOpen} onClick={() => setOutlineOpen((open) => !open)}><ListTree size={16} aria-hidden="true" />目录</button>
+          </div>
+        )}
         <div className="flex w-full flex-wrap items-center gap-1 text-sm sm:gap-2 lg:w-auto lg:justify-end">
-          {!wideReader && (
-            <button
-              type="button"
-              aria-expanded={outlineOpen}
-              onClick={() => setOutlineOpen((open) => !open)}
-              className="flex min-h-11 items-center gap-1 whitespace-nowrap rounded bg-gray-700 px-3 py-2 text-white hover:bg-gray-600"
-            >
-              <ListTree className="h-4 w-4" /> 目录
+          {!wideReader && !evidenceExample && (
+            <button type="button" aria-expanded={outlineOpen} onClick={() => setOutlineOpen((open) => !open)} className="flex min-h-11 items-center gap-1 whitespace-nowrap rounded bg-gray-700 px-3 py-2 text-white hover:bg-gray-600">
+              <ListTree className="h-4 w-4" aria-hidden="true" />目录
             </button>
           )}
           <div className="flex flex-wrap items-center gap-1 sm:gap-2">
@@ -697,20 +781,29 @@ const ReaderPage: React.FC = () => {
       )}
 
       {/* 目录 / 正文 / AI 助手：面板宽度可拖拽调整 */}
-      <ResizablePanelGroup direction="horizontal" autoSaveId="cpe:reader-layout" className="flex-1">
+      <ResizablePanelGroup direction="horizontal" autoSaveId={evidenceExample ? 'cpe:evidence-reader-layout-v2' : 'cpe:reader-layout'} className="min-h-0 flex-1">
         {wideReader && (
           <>
             <ResizablePanel
               id="outline"
               order={1}
-              defaultSize={16}
-              minSize={10}
-              maxSize={35}
+              defaultSize={evidenceExample ? 30 : 16}
+              minSize={evidenceExample ? 26 : 10}
+              maxSize={evidenceExample ? 48 : 35}
               className="bg-gray-800"
             >
-              <aside className="h-full overflow-y-auto p-3">
-                <h2 className="mb-2 text-xs font-semibold uppercase text-gray-400">目录</h2>
-                {outlineList}
+              <aside className={`flex h-full flex-col ${evidenceExample ? 'evidence-surface' : ''}`} aria-label="论文导航">
+                {evidenceExample && (
+                  <div className="evidence-nav shrink-0" role="group" aria-label="论文导航方式">
+                    <button type="button" aria-pressed={!showOutline} onClick={() => setShowOutline(false)}><GitFork size={16} aria-hidden="true" />证据速览</button>
+                    <button type="button" aria-pressed={showOutline} onClick={() => setShowOutline(true)}><ListTree size={16} aria-hidden="true" />目录</button>
+                  </div>
+                )}
+                <div className={evidenceExample && !showOutline ? 'hidden' : 'min-h-0 flex-1 overflow-y-auto p-3'}>
+                  <h2 className="mb-2 text-xs font-semibold uppercase text-gray-400">目录</h2>
+                  {outlineList}
+                </div>
+                {evidenceExample && <div className={showOutline ? 'hidden' : 'min-h-0 flex-1 overflow-y-auto p-3'}>{evidencePanel}</div>}
               </aside>
             </ResizablePanel>
 
@@ -799,6 +892,12 @@ const ReaderPage: React.FC = () => {
                   </button>
                 </>
               )}
+            </div>
+          )}
+          {activeEvidence && status === 'ready' && (
+            <div className="evidence-surface evidence-location shrink-0">
+              <p role="status" className="evidence-location-text"><Crosshair size={15} aria-hidden="true" /><span className="truncate" title={activeEvidence.label}>原文定位：{activeEvidence.label}</span></p>
+              <button type="button" onClick={dismissEvidence} aria-label="清除原文定位" title="清除原文定位"><X size={15} aria-hidden="true" /></button>
             </div>
           )}
           {status === 'ready' && notice && (

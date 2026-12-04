@@ -102,7 +102,8 @@ export type ConnectionStats = {
   elapsedMs: number
   source: 'local' | 'live'
   truncated: boolean
-  /** The upstream API could not be reached, so this answer is cache-only. */
+  deadlineExceeded?: boolean
+  /** Some upstream data was unavailable. Other portions may have succeeded. */
   upstreamUnavailable: boolean
 }
 

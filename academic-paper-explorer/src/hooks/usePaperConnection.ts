@@ -22,6 +22,7 @@ export function usePaperConnection(
     enabled: enabled && !!fromId && !!toId && fromId !== toId,
     queryFn: () => api.connect(fromId!, toId!, live),
     staleTime: 10 * 60 * 1000,
-    retry: 1,
+    // Do not automatically turn a 25s timeout into a second live query.
+    retry: false,
   })
 }

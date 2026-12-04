@@ -100,6 +100,71 @@ describe('ReaderPage', () => {
     expect(screen.getByRole('button', { name: 'Introduction' })).toBeInTheDocument()
   })
 
+  it('opens curated ablation results and locates their exact table row in the reviewed HTML', async () => {
+    const reviewedUrl = 'https://arxiv.org/html/2406.09246v3'
+    const fetcher = globalThis.fetch
+    const paperWithBanner = ARTICLE.replace('<body>', '<body><div id="announcement-banner">arXiv notice</div>')
+    vi.stubGlobal('fetch', vi.fn(async (...[url, init]: Parameters<typeof fetch>) => {
+      if (String(url) !== reviewedUrl) return fetcher(url, init)
+      return { ok: true, url: reviewedUrl, text: async () => paperWithBanner } as Response
+    }))
+    renderReader('/read/2406.09246')
+    const frame = (await screen.findByTestId('reader-frame')) as HTMLIFrameElement
+    expect(fetch).toHaveBeenCalledWith(reviewedUrl, expect.anything())
+    expect(frame.srcdoc).not.toContain('announcement-banner')
+    expect(frame.srcdoc).toContain('hello world')
+    const doc = frame.contentDocument!
+    doc.body.innerHTML = '<figure id="A4.T9"><table><tr id="test-row"><th>Mean Success Rate</th><td>76.3 ± 4.8%</td></tr></table></figure>'
+    const row = doc.getElementById('test-row')!
+    row.scrollIntoView = vi.fn()
+    act(() => frame.dispatchEvent(new Event('load')))
+
+    fireEvent.click(screen.getByRole('button', { name: '消融实验' }))
+    expect(screen.getByText('76.3 ± 4.8%')).toBeVisible()
+    expect(screen.getByText('45.6 ± 5.6%')).toBeVisible()
+    fireEvent.click(screen.getByRole('link', { name: /表 9/ }))
+    expect(row.scrollIntoView).toHaveBeenCalled()
+    expect(row.hasAttribute('data-citeduo-evidence-focus')).toBe(true)
+    expect(screen.getByRole('status')).toHaveTextContent('原文定位：表 9')
+
+    fireEvent.click(screen.getByRole('button', { name: '列表' }))
+    expect(screen.getByRole('button', { name: '列表' })).toHaveAttribute('aria-pressed', 'true')
+    const sourceLink = screen.getByRole('link', { name: /表 9/ })
+    expect(sourceLink).toHaveAttribute('href', `${reviewedUrl}#A4.T9`)
+    expect(sourceLink).toHaveAttribute('aria-current', 'location')
+    expect(screen.getByRole('button', { name: '消融实验' })).toHaveAttribute('aria-expanded', 'true')
+    fireEvent.click(screen.getByRole('button', { name: '清除原文定位' }))
+    expect(row.hasAttribute('data-citeduo-evidence-focus')).toBe(false)
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    expect(sourceLink).not.toHaveAttribute('aria-current')
+  })
+
+  it('lets narrow screens open evidence in a dialog without replacing the article', async () => {
+    vi.stubGlobal('matchMedia', vi.fn().mockReturnValue({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
+    renderReader('/read/2406.09246v3')
+    const frame = await screen.findByTestId('reader-frame')
+    fireEvent.click(screen.getByRole('button', { name: '证据速览' }))
+    expect(screen.getByRole('dialog', { name: '证据速览' })).toBeVisible()
+    fireEvent.click(screen.getByRole('button', { name: '消融实验' }))
+    expect(screen.getByText('76.3 ± 4.8%')).toBeVisible()
+    fireEvent.click(screen.getByRole('button', { name: '列表' }))
+    fireEvent.click(screen.getByRole('button', { name: '关闭证据速览' }))
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: '证据速览' })).not.toBeInTheDocument())
+    expect(screen.getByTestId('reader-frame')).toBe(frame)
+    fireEvent.click(screen.getByRole('button', { name: '证据速览' }))
+    expect(screen.getByRole('button', { name: '列表' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByText('76.3 ± 4.8%')).toBeVisible()
+  })
+
+  it('keeps exact external evidence links when article loading fails', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 404 }) as Response))
+    renderReader('/read/2406.09246v3?evidence=list')
+    expect(await screen.findByText(/无法加载/)).toBeVisible()
+    expect(screen.getByText('站内无法定位，出处将在 arXiv 打开')).toBeVisible()
+    expect(screen.getByRole('button', { name: '列表' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('link', { name: /图 3/ })).toHaveAttribute('href', 'https://arxiv.org/html/2406.09246v3#S5.F3')
+  })
+
   it('returns to the papers page when opened directly in a new tab', async () => {
     // A single history entry is what a deep link into a fresh tab looks like:
     // react-router keeps the "default" key, so there is nowhere to go back to.

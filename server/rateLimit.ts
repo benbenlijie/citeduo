@@ -1,3 +1,5 @@
+import { abortableDelay, withAbort } from './abort'
+
 /**
  * Serialize calls with a minimum spacing between them, so upstream APIs
  * (Semantic Scholar / OpenAlex) are hit at a polite, predictable rate even when
@@ -7,15 +9,17 @@ export function createLimiter(minIntervalMs: number) {
   let last = 0
   let chain: Promise<unknown> = Promise.resolve()
 
-  return function schedule<T>(fn: () => Promise<T>): Promise<T> {
+  return function schedule<T>(fn: () => Promise<T>, signal?: AbortSignal): Promise<T> {
     const run = chain.then(async () => {
+      signal?.throwIfAborted()
       const wait = Math.max(0, last + minIntervalMs - Date.now())
-      if (wait > 0) await new Promise((r) => setTimeout(r, wait))
+      if (wait > 0) await abortableDelay(wait, signal)
+      signal?.throwIfAborted()
       last = Date.now()
-      return fn()
+      return withAbort(fn(), signal)
     })
     chain = run.catch(() => undefined)
-    return run
+    return withAbort(run, signal)
   }
 }
 

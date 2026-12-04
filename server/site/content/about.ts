@@ -38,7 +38,7 @@ export const ABOUT_COPY: Record<SiteLocale, AboutCopy> = {
           'Explore 2D or 3D citation graphs with topic clusters and a publication timeline.',
           'Rank direct references, citations, bibliographic coupling, recommender links, and embedding similarity separately.',
           'Open arXiv sections in the reader and optionally translate paragraphs in the browser.',
-          'Keep cached graphs, notes, favourites, and collections in a local SQLite file.',
+          'Keep notes, favourites, collections, saved searches, highlights, and reading progress in the current browser.',
         ],
       },
       {
@@ -70,8 +70,8 @@ export const ABOUT_COPY: Record<SiteLocale, AboutCopy> = {
       {
         heading: 'Data, privacy, and self-hosting',
         paragraphs: [
-          `CiteDuo uses Semantic Scholar, OpenAlex, SPECTER2 embeddings, and arXiv/ar5iv content. The app runs as one Bun process with one SQLite database (${SITE_FACTS.runtime.database}); no account or cloud workspace is required.`,
-          'The public demo has a daily visitor/request budget. A self-hosted instance can run locally with Docker or Bun. In-app full-text access depends on arXiv availability and the operator’s PAPER_CONTENT_MODE setting.',
+          `The Bun server caches paper metadata, citation edges, and graphs in its database (default for a source install: ${SITE_FACTS.runtime.database}). Personal reading state is stored separately in browser localStorage for the current site origin; it is not in the server database and does not follow you to another origin or browser.`,
+          'You can self-host with Docker or Bun without a CiteDuo account. The public demo has a daily visitor/request budget; self-hosting does not remove upstream limits. Live features still depend on upstream services such as Semantic Scholar, OpenAlex, and arXiv/ar5iv. In-app full text depends on arXiv availability and the operator’s PAPER_CONTENT_MODE setting.',
         ],
       },
       {
@@ -104,7 +104,7 @@ export const ABOUT_COPY: Record<SiteLocale, AboutCopy> = {
           '查看 2D/3D 引文图、Louvain 主题簇和发表年份时间轴。',
           '分别标注直接引用、施引、文献耦合、推荐关联与向量相似。',
           '在应用内阅读 arXiv 章节，并可选择段落级双语翻译。',
-          '把图谱缓存、笔记、收藏和集合保存在本地 SQLite 文件中。',
+          '在当前浏览器中保存笔记、收藏、集合、已保存的搜索、高亮和阅读进度。',
         ],
       },
       {
@@ -136,8 +136,8 @@ export const ABOUT_COPY: Record<SiteLocale, AboutCopy> = {
       {
         heading: '数据、隐私与自托管',
         paragraphs: [
-          `CiteDuo 使用 Semantic Scholar、OpenAlex、SPECTER2 向量与 arXiv/ar5iv 内容。应用以单个 Bun 进程和单个 SQLite 数据库（${SITE_FACTS.runtime.database}）运行，不需要账号或云端工作区。`,
-          '公开 Demo 有每日访客/请求预算；自托管实例可以用 Docker 或 Bun 在本地无限使用。应用内全文访问取决于 arXiv 可用性和运维者的 PAPER_CONTENT_MODE 设置。',
+          `Bun 服务端用数据库缓存论文元数据、引文关系和图谱（从源码启动时默认为 ${SITE_FACTS.runtime.database}）。个人阅读数据另存在当前站点来源（协议、域名和端口）的浏览器 localStorage 中，不在服务端数据库里，也不会自动迁移到其他站点来源或浏览器。`,
+          '可用 Docker 或 Bun 自托管，无需 CiteDuo 账号。公开体验站有每日访客和请求上限；自托管仍受上游限流约束。在线功能依赖 Semantic Scholar、OpenAlex、arXiv/ar5iv 等上游服务；应用内全文还取决于 arXiv 的可用性和部署时的 PAPER_CONTENT_MODE 设置。',
         ],
       },
       {

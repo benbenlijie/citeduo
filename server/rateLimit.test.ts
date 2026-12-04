@@ -21,6 +21,24 @@ test('createLimiter keeps the chain alive after a rejection', async () => {
   await expect(schedule(async () => 'ok')).resolves.toBe('ok')
 })
 
+test('an expired queued request returns promptly and never sends upstream', async () => {
+  const schedule = createLimiter(0)
+  let release!: () => void
+  const holding = schedule(() => new Promise<void>((r) => { release = r }))
+  const controller = new AbortController()
+  let sent = false
+  const queued = schedule(async () => { sent = true }, controller.signal)
+  controller.abort(new Error('past deadline'))
+  try {
+    await expect(queued).rejects.toThrow('past deadline')
+  } finally {
+    release()
+    await holding
+  }
+  await expect(schedule(async () => 'next')).resolves.toBe('next')
+  expect(sent).toBe(false)
+})
+
 test('createRateLimiter allows up to max then blocks within the window', () => {
   let t = 0
   const check = createRateLimiter({ windowMs: 1000, max: 2, now: () => t })
