@@ -1933,7 +1933,13 @@ ${renderHeader(meta)}
       ${sectionsHtml}
 
       ${contextualBoxHtml}
-      ${['how-to-check-if-two-papers-are-related', 'verified-two-paper-citation-cases'].includes(article.id)
+      ${[
+        'how-to-check-if-two-papers-are-related',
+        'verified-two-paper-citation-cases',
+        'citation-path-vs-bibliographic-coupling-vs-co-citation',
+        'citation-chaining-forward-and-backward',
+        'connected-papers-alternatives',
+      ].includes(article.id)
         ? `<p><a href="${finderPath(locale)}">${isZh ? '用 DOI 或 arXiv ID 查找两篇论文的引用关系' : 'Check your own two papers by DOI or arXiv ID'}</a></p>` : ''}
 
       ${faqHtml}

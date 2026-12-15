@@ -89,7 +89,7 @@ export const CATEGORY_COPY: Record<ArticleCategory, Record<SiteLocale, CategoryC
   },
   docs: {
     en: {
-      metaTitle: 'CiteDuo Docs & Self-Hosting | CiteDuo',
+      metaTitle: 'Self-Host CiteDuo: Docker, Bun & SQLite Setup',
       description:
         'Self-host CiteDuo with Bun, SQLite, Docker, and Nginx. Learn configuration, privacy boundaries, and deployment basics.',
       eyebrow: 'Documentation · Deploy and operate CiteDuo',

@@ -1,13 +1,13 @@
 import type { SiteLocale } from './facts'
 
 export const FINDER_PATH = '/tools/citation-path-finder/'
-export const FINDER_UPDATED_AT = '2026-12-01'
+export const FINDER_UPDATED_AT = '2026-12-15'
 export const finderPath = (locale: SiteLocale) => locale === 'zh' ? `/zh${FINDER_PATH}` : FINDER_PATH
 
 export const FINDER_COPY = {
   en: {
     title: 'Citation Path Finder',
-    description: 'Enter two DOIs or arXiv IDs to check direct citations, citation chains, and shared references. See the evidence for each hop and try worked examples.',
+    description: 'Find a citation path between two papers by DOI or arXiv ID. Inspect intermediate bridge papers, check who cites whom and try worked examples.',
     lead: 'How are two papers connected? Paste a DOI or a modern arXiv ID (or its link) for each paper. CiteDuo looks for a path in the citation graph and explains the evidence for each hop.',
     from: 'Paper A', to: 'Paper B', search: 'Find citation evidence',
     help: 'Use a DOI like 10.1038/nature12373, a doi.org link, an arXiv ID like 2406.09246, or an arXiv abstract or PDF link.',
@@ -17,6 +17,7 @@ export const FINDER_COPY = {
     rerunExample: 'Re-run this example',
     interpretation: 'What does the evidence tell you?',
     evidence: [
+      ['How do I find bridge papers between two papers?', 'Enter both IDs above. In a result like B → M → A, M is a bridge paper: B cites M and M cites A. Read both citation passages before concluding that B used a method from A.'],
       ['Direct citation or citation chain', 'A citation points from the citing paper to the referenced paper. A path can walk some citations in reverse; the evidence still shows who cites whom.'],
       ['Shared references or co-citation', 'Shared references mean both papers cite earlier work. Co-citation means a later paper cites both. Neither means the two papers cite each other.'],
       ['Semantic similarity or no path', 'Similarity is a clue, not citation evidence. No path means none was found within the available data and search limits, not that the papers are unrelated.'],
@@ -46,7 +47,7 @@ export const FINDER_COPY = {
   },
   zh: {
     title: '两篇论文引用关系查找器',
-    description: '输入两篇论文的 DOI 或 arXiv ID，查直接引用、引用链和共同参考文献。查看逐跳证据，也可复跑实测案例。',
+    description: '输入两篇论文的 DOI 或 arXiv ID，查找引用路径和中间的桥梁论文。逐跳核对谁引用了谁，也可以复跑实测案例。',
     lead: '两篇论文是怎么关联的？分别粘贴 DOI 或新版 arXiv ID（也支持链接）。CiteDuo 会查找引用路径，并解释每一跳的证据。',
     from: '论文 A', to: '论文 B', search: '查找引用证据',
     help: '支持 DOI（如 10.1038/nature12373）、doi.org 链接，以及新版 arXiv ID（如 2406.09246）、摘要页或 PDF 链接。',
@@ -56,6 +57,7 @@ export const FINDER_COPY = {
     rerunExample: '复跑这组论文',
     interpretation: '不同证据能说明什么？',
     evidence: [
+      ['怎样找到两篇论文之间的桥梁论文？', '在上方输入两篇论文的标识。如果结果是 B → M → A，M 就是桥梁论文：B 引用了 M，M 又引用了 A。要判断 B 是否沿用了 A 的方法，还需要核对两处引用原文。'],
       ['直接引用或多跳引用链', '引用方向从施引论文指向被引论文。查找路径可以逆向经过某一跳，但证据中的引用方向不会改变。'],
       ['共同参考文献或共被引', '共同参考文献表示两篇论文都引用了较早的研究；共被引表示较晚的论文引用了这两篇。两者都不等于两篇论文互相引用。'],
       ['语义相似或未找到路径', '语义相似是线索，不是引用证据。未找到路径，只表示在现有数据和搜索范围内没有找到，不能断定两篇不相关。'],

@@ -413,7 +413,7 @@ export const SITE_ARTICLES: SiteArticleSpec[] = [
     category: 'guides',
     slug: 'how-to-check-if-two-papers-are-related',
     publishedAt: '2026-11-19',
-    updatedAt: '2026-11-21',
+    updatedAt: '2026-12-15',
     relatedIds: [
       'citation-path-vs-bibliographic-coupling-vs-co-citation',
       'how-to-use-citation-networks-in-a-literature-review',
@@ -423,7 +423,7 @@ export const SITE_ARTICLES: SiteArticleSpec[] = [
       title: 'How to Check If Two Research Papers Are Related',
       metaTitle: 'How to Check If Two Papers Are Related | CiteDuo',
       description:
-        'Check direct citations, bibliographic coupling, co-citation, and semantic bridges to decide whether two papers are genuinely related.',
+        'See who cited a paper, find bridge papers when neither paper cites the other, and check each link with a worked example or your own two DOIs.',
       eyebrow: 'Guide · Literature Verification',
       summaryAnswer:
         'To check whether two papers are genuinely related, test four signals in decreasing order of evidence strength: (1) direct citation in either direction, (2) bibliographic coupling via shared references, (3) co-citation by later papers that compare or combine them, and (4) multi-hop bridge papers or embedding similarity when vocabulary differs.',
@@ -434,6 +434,13 @@ export const SITE_ARTICLES: SiteArticleSpec[] = [
       faq: FAQ.howToCheck.en,
       howTo: HOW_TO_CHECK.en,
       sections: [
+        {
+          heading: 'How to find papers that cite a paper',
+          paragraphs: [
+            'Search Google Scholar for the exact title of paper A. Check the authors and year, then open “Cited by” under the matching result. Look for paper B there. The references in A answer the opposite question: which papers did A cite?',
+            'If B is missing, compare the papers that cite A with the references in B. A paper M on both lists gives you a candidate chain B → M → A. Read the citation passages in B and M to check whether they discuss the same method.',
+          ],
+        },
         {
           heading: 'Why keyword overlap and single-paper graphs often miss the real answer',
           paragraphs: [
@@ -493,6 +500,13 @@ export const SITE_ARTICLES: SiteArticleSpec[] = [
       howTo: HOW_TO_CHECK.zh,
       sections: [
         {
+          heading: '怎么查哪些论文引用了这篇论文？',
+          paragraphs: [
+            '在 Google 学术搜索中输入论文 A 的完整标题，核对作者和年份，点开结果下方的“被引用次数”，再从中查找论文 B。翻到 A 的参考文献页，查到的则是 A 引用了谁。',
+            '如果没找到 B，把引用 A 的论文列表与 B 的参考文献做交叉核对。两边都出现的论文 M 可能连成 B → M → A。再读 B 引用 M、M 引用 A 的两段原文，看它们讨论的是否是同一种方法。',
+          ],
+        },
+        {
           heading: '为什么关键词搜索和单中心引文图常常答不出“这两篇怎么连上”',
           paragraphs: [
             '写论文或读论文时，最常见的场景不是“一无所知地漫游”，而是浏览器里已经打开了 A 和 B 两篇论文，你想知道 B 是不是从 A 演进来的、或者它们为什么给出相反的实验结论。不同子领域常常用不同术语描述同一种结构，纯关键词检索很容易漏掉关联。',
@@ -541,7 +555,7 @@ export const SITE_ARTICLES: SiteArticleSpec[] = [
     category: 'guides',
     slug: 'citation-path-vs-bibliographic-coupling-vs-co-citation',
     publishedAt: '2026-11-19',
-    updatedAt: '2026-11-21',
+    updatedAt: '2026-12-15',
     relatedIds: [
       'how-to-check-if-two-papers-are-related',
       'citeduo-vs-inciteful-literature-connector',
@@ -549,12 +563,12 @@ export const SITE_ARTICLES: SiteArticleSpec[] = [
     ],
     en: {
       title: 'Citation Path vs Bibliographic Coupling vs Co-citation Explained',
-      metaTitle: 'Citation Path vs Coupling vs Co-citation | CiteDuo',
+      metaTitle: 'Citation Path vs Bibliographic Coupling vs Co-citation',
       description:
-        'Compare directed citation paths, bibliographic coupling, and co-citation: what each measures, when it works, and where it fails.',
+        'Compare three arrow diagrams and worked examples. Learn why two papers citing the same source do not necessarily build on each other.',
       eyebrow: 'Methodology · Scientometrics in Practice',
       summaryAnswer:
-        'A citation path traces directed chronological inheritance (A → M → B), bibliographic coupling measures shared references fixed at publication time (A → R ← B), and co-citation measures how later authors group two papers together over time (A ← C → B). Use coupling for brand-new papers with zero citations, co-citation for field consensus, and directed paths for idea transmission.',
+        'Read each arrow as “cites”. In a directed citation path (A → M → B), A cites M and M cites B. In bibliographic coupling (A → R ← B), both papers cite R. In co-citation (A ← C → B), a later paper cites both. If A and B cite the same dataset, that alone cannot tell you whether one borrowed a method from the other.',
       ctaLabel: 'Inspect a 2-hop coupling example',
       ctaHref: buildAppPairUrl(pairAlohaRdt),
       secondaryCtaLabel: 'Inspect a 1-hop direct citation',
@@ -603,7 +617,7 @@ export const SITE_ARTICLES: SiteArticleSpec[] = [
         '用箭头结构讲清有向引用链、文献耦合与共被引的区别、时间特性和适用场景，避免把相似度连线误当成引用。',
       eyebrow: '科学计量方法 · 图谱原理解析',
       summaryAnswer:
-        '有向引用链刻画思想按时间的传递（A ← M ← B）；文献耦合看两篇论文是否共同引用同一批前人文献（A → R ← B），发表即固定，最适合零被引新论文；共被引看后续论文是否同时把两者放在一起讨论（A ← C → B），随时间演化，最适合观察学界共识。',
+        '把箭头读作“引用”：A → M → B 是有向引用链，A 引用 M，M 又引用 B；A → R ← B 是文献耦合，A 和 B 都引用 R；A ← C → B 是共被引，后来的 C 同时引用了 A 和 B。比如两篇论文都引用同一个数据集，只凭这一点无法判断它们是否沿用了对方的方法。',
       ctaLabel: '查看 2 跳文献耦合真实案例',
       ctaHref: buildAppPairUrl(pairAlohaRdt),
       secondaryCtaLabel: '查看 1 跳直接引用真实案例',
@@ -775,7 +789,7 @@ export const SITE_ARTICLES: SiteArticleSpec[] = [
     category: 'compare',
     slug: 'connected-papers-alternatives',
     publishedAt: '2026-11-19',
-    updatedAt: '2026-12-01',
+    updatedAt: '2026-12-15',
     relatedIds: [
       'citeduo-vs-inciteful-literature-connector',
       'how-to-check-if-two-papers-are-related',
@@ -783,7 +797,7 @@ export const SITE_ARTICLES: SiteArticleSpec[] = [
     ],
     en: {
       title: 'Connected Papers Alternatives in 2026: Cloud & Self-Hosted Options',
-      metaTitle: 'Connected Papers Alternatives (2026) | CiteDuo',
+      metaTitle: 'Connected Papers Alternatives: Self-Hosted vs Cloud',
       description:
         'Compare Connected Papers alternatives by workflow: cloud collections, alerts, two-paper pathfinding, open-source self-hosting, and data ownership.',
       eyebrow: 'Comparison · Literature Mapping Landscape',
@@ -795,6 +809,12 @@ export const SITE_ARTICLES: SiteArticleSpec[] = [
       secondaryCtaHref: buildAppPairUrl(pairSamPi0),
       faq: FAQ.connectedPapers.en,
       sections: [
+        {
+          heading: 'Can I self-host an open-source alternative to Connected Papers?',
+          paragraphs: [
+            'Yes. For a path between two known papers, run CiteDuo with Docker or Bun and keep the workspace in SQLite. Self-hosting does not give you an offline citation index. Looking up new papers can send identifiers to external services such as Semantic Scholar, and their coverage and rate limits still apply.',
+          ],
+        },
         {
           heading: 'Why researchers look beyond Connected Papers',
           paragraphs: [
@@ -848,6 +868,12 @@ export const SITE_ARTICLES: SiteArticleSpec[] = [
       secondaryCtaHref: buildAppPairUrl(pairSamPi0),
       faq: FAQ.connectedPapers.zh,
       sections: [
+        {
+          heading: '有没有可以自托管的开源 Connected Papers 替代品？',
+          paragraphs: [
+            '如果你想查两篇指定论文之间的路径，可以用 Docker 或 Bun 运行 CiteDuo，工作区保存在 SQLite 中。自托管不等于拥有离线引文库。查询新论文时，论文标识可能发往 Semantic Scholar 等外部服务，结果仍受数据覆盖和请求限额影响。',
+          ],
+        },
         {
           heading: '研究者通常因为什么原因寻找 Connected Papers 替代方案',
           paragraphs: [
@@ -1395,7 +1421,7 @@ OpenVLA → RT-2
     category: 'guides',
     slug: 'citation-chaining-forward-and-backward',
     publishedAt: '2026-11-21',
-    updatedAt: '2026-11-22',
+    updatedAt: '2026-12-15',
     relatedIds: [
       'how-to-use-citation-networks-in-a-literature-review',
       'how-to-check-if-two-papers-are-related',
@@ -1489,7 +1515,7 @@ OpenVLA → RT-2
     },
     zh: {
       title: '引文链怎么追：向后追溯与向前追踪的完整方法',
-      metaTitle: '向后追溯 vs 向前追踪引文链 | CiteDuo',
+      metaTitle: '谁引用了这篇论文？引文追踪指南 | CiteDuo',
       description:
         '系统讲清向后追溯与向前追踪引文链：各自沿什么方向找、何时使用、如何判断饱和与停止，以及为什么完整综述两个方向都要做。',
       eyebrow: '方法指南 · 滚雪球与引文链',
