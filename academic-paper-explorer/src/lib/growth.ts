@@ -39,7 +39,7 @@ export function growthContext(path: string, surface: GrowthSurface, locale: Grow
         source = Object.prototype.hasOwnProperty.call(sources, ref.hostname) ? sources[ref.hostname] : 'other_referral'
       }
       const campaign = new URLSearchParams(location.search).get('utm_campaign')
-      const allowedCampaigns = ['citeduo_readme', 'citation_chaining_worksheet', 'verified_cases_launch']
+      const allowedCampaigns = ['citeduo_readme', 'citation_chaining_worksheet', 'verified_cases_launch', 'library_guides_20261226']
       const id = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('')
       state = {
         id, started: now, seen: now,

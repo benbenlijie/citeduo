@@ -10,7 +10,7 @@ const CHANNELS: Readonly<Record<string, string>> = {
   chatgpt: 'ai', perplexity: 'ai', claude: 'ai', gemini: 'ai', copilot: 'ai',
   github: 'referral', watchdeep: 'referral', other_referral: 'referral', direct_unknown: 'direct_unknown',
 }
-const CAMPAIGNS = new Set(['citeduo_readme', 'citation_chaining_worksheet', 'verified_cases_launch'])
+const CAMPAIGNS = new Set(['citeduo_readme', 'citation_chaining_worksheet', 'verified_cases_launch', 'library_guides_20261226'])
 const MARKETING_CLICKS = new Set(['example_open', 'workspace_open', 'github_outbound', 'star_cta_click'])
 const APP_MILESTONES = new Set([
   'demo_start', 'relation_analysis_started', 'relation_analysis_success', 'relation_analysis_no_path',

@@ -129,4 +129,22 @@ describe('growth attribution', () => {
     run(location, document, navigator, sessionStorage, fetch, {})
     expect(received).toHaveLength(1)
   })
+
+  test('records the dated library-guides outreach campaign', () => {
+    using db = openDb(':memory:')
+    const browser = browserGlobals()
+    browser.location.search = '?utm_campaign=library_guides_20261226'
+    const session = growthContext(guide, 'content', 'en', {
+      navigator: browser.navigator,
+      location: browser.location,
+      sessionStorage: browser.sessionStorage,
+      referrer: '',
+    })
+    expect(session?.first.campaign).toBe('library_guides_20261226')
+
+    const payload = envelope(sourcePage, session!.id)
+    payload.session.first.campaign = 'library_guides_20261226'
+    expect(recordGrowthEvent(request(), 'page_view', payload, null, db)).toBe(true)
+    expect(db.query('select campaign from growth_sessions').get()).toEqual({ campaign: 'library_guides_20261226' })
+  })
 })
